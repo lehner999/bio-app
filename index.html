@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lionels Biologie App</title>
+<meta name="theme-color" content="#07203a">
+<meta name="description" content="Lern-App für den Biologie-Test">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biologie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: Röntgenlabor. Eine Bildwelt (Röntgenfilm-Blau), bewusst nur ein Theme. Handy-App: scrollender Inhalt + feste Tableiste; das Leuchten gehört dem Skelett-Scanner, alles andere bleibt ruhig. */
+:root{color-scheme:dark;--film:#07203a;--panel:#0d2f52;--panel2:#143c66;--line:#24527f;--bone:#e8f5ff;--mute:#a3c0db;--glow:#6fe3ff;--signal:#ff9345;--xp:#ffd34d;--good:#59e08f;--bad:#ff7088;--display:"Chakra Petch","Trebuchet MS",sans-serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#11406f 0%,var(--film) 62%) var(--film);color:var(--bone);font:16px/1.5 var(--body)}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:30px}h2{font-size:19px;margin:26px 0 10px}h3{font-size:16px;margin:0 0 6px;color:var(--glow)}
+p{margin:0 0 8px}ul,ol{margin:0;padding-left:20px}li{margin-bottom:4px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--xp);outline-offset:2px}
+.eyebrow{font:500 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--glow);margin:0 0 4px}
+.hint{color:var(--mute);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.btn{font:700 16px var(--display);border-radius:12px;padding:10px 16px;border:1px solid var(--line);background:var(--panel2);color:var(--bone);min-height:48px;cursor:pointer}
+.btn.primary{background:var(--glow);color:#04223d;border-color:var(--glow)}.btn.wide{width:100%}.btn.small{min-height:36px;padding:4px 12px;font-size:14px}
+#app{position:fixed;top:var(--vt,0px);left:50%;transform:translateX(-50%);width:100%;max-width:560px;height:var(--vh,100%);display:flex;flex-direction:column}
+#vp{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+main{flex:1;overflow-y:auto;padding:18px 16px 28px}
+.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="vp" aria-hidden="true"></div>
+<div id="app">
+<main id="main">
+
+<!-- ================= START ================= -->
+<style>
+.top{display:block}
+.sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sets button{background:none;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;color:var(--mute);cursor:pointer;white-space:nowrap;min-height:30px}
+.vrow{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;margin-bottom:10px}.vrow label{font:700 14px var(--display)}
+.vrow select{font:inherit;min-width:0;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#04182d;color:var(--bone)}
+.bk textarea{display:block;width:100%;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#04182d;color:var(--bone);font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;resize:vertical}
+.bk hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#bkGo{background:none;border:0;padding:6px 0;color:var(--glow);text-decoration:underline;font-size:14px;cursor:pointer;text-align:left}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.parentbtn{border-color:var(--xp);color:var(--xp)}
+.hero{display:grid;grid-template-columns:132px 1fr;gap:14px;margin-top:14px;align-items:stretch}
+.xray{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#04182d;padding:8px;cursor:pointer;display:block;width:100%}
+.xray svg{display:block;width:100%;height:auto}
+.xray::after{content:"";position:absolute;left:0;right:0;height:3px;top:-4%;background:var(--glow);box-shadow:0 0 18px 6px rgba(111,227,255,.5);animation:sweep 2.6s ease-in-out .3s 1 forwards}
+@keyframes sweep{to{top:104%}}
+.heroside{display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.count{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.count b{font:700 56px/1 var(--display);color:var(--signal);font-variant-numeric:tabular-nums}
+.count span{font:500 15px var(--display);color:var(--mute)}
+.lvl b{font-family:var(--display)}
+.bar{height:8px;border-radius:8px;background:#04182d;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--glow);border-radius:8px;transition:width .4s}
+.bar.xp i{background:var(--xp)}
+.stats{display:flex;gap:14px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.stats b{color:var(--bone);font-variant-numeric:tabular-nums}
+#goals{display:flex;flex-direction:column;gap:8px}
+.goal{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;cursor:pointer}
+.goal .gt{font:700 16px var(--display)}.goal .gs{font-size:13px;color:var(--mute);margin-bottom:6px}
+.goal .pc{font:700 16px var(--display);font-variant-numeric:tabular-nums;color:var(--mute)}
+.smiley{width:44px;height:44px}.smiley .ring{fill:none;stroke:var(--mute);stroke-width:2.5}.smiley .fillc{fill:var(--xp)}
+.smiley .e{fill:var(--mute)}.smiley .m{fill:none;stroke:var(--mute);stroke-width:2.5;stroke-linecap:round}
+.goal.done .ring{stroke:var(--xp)}.goal.half .e{fill:#04223d}.goal.done .m{stroke:#04223d}.goal.done .pc{color:var(--xp)}
+#plan{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+#plan button{display:grid;grid-template-columns:74px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+#plan .d{font:700 14px var(--display);color:var(--mute)}#plan .now .d{color:var(--signal)}#plan .now button{border-color:var(--signal)}
+#plan .st{font-size:13px;color:var(--mute)}#plan .ok .st{color:var(--good)}
+#badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.badge{border:1px dashed var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:12px;color:var(--mute);line-height:1.3}
+.badge b{display:block;font:700 13px var(--display);color:var(--mute);margin-bottom:2px}
+.badge.got{border:1px solid var(--xp);background:rgba(255,211,77,.1)}.badge.got b{color:var(--xp)}
+.reset{margin-top:22px;text-align:center}.reset button{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;cursor:pointer;padding:8px}
+</style>
+<section class="view on" id="v-start">
+  <div class="top">
+    <div>
+      <p class="eyebrow">1. BIU-Test · Donnerstag, 10.12.2026</p>
+      <h1>Lionels Biologie App</h1>
+    </div>
+    <div class="sets"><button id="soundBtn" type="button">Ton: an</button><button id="autoBtn" type="button">Vorlesen: auf Knopfdruck</button></div>
+  </div>
+  <div class="hero">
+    <button class="xray" id="heroSkel" type="button" data-act="go:skelett" aria-label="Skelett erkunden"></button>
+    <div class="heroside">
+      <div class="count"><b id="cdNum">4</b><span id="cdTxt">Tage bis zum Test</span></div>
+      <div class="lvl">
+        <p style="margin:0 0 4px"><b id="lvlName">Level 1 · Knochen-Sammler</b></p>
+        <div class="bar xp"><i id="xpBar"></i></div>
+        <div class="stats" style="margin-top:6px"><span><b id="xpNum">0</b> XP</span><span><b id="dayNum">0</b> Lerntage</span><span><b id="rowNum">0</b> in Serie</span></div>
+      </div>
+      <div><p class="hint" id="heroNext" style="margin:0 0 6px">Station 1 von 17: Was ist ein Wirbeltier?</p><button class="btn primary wide" type="button" data-act="path">Weiter auf dem Lernpfad</button></div>
+    </div>
+  </div>
+  <div class="row2"><button class="btn parentbtn" type="button" data-act="parent">Eltern fragen ab</button><button class="btn" type="button" data-act="smart">Schnell üben</button></div>
+  <p id="bkHint" hidden style="margin:12px 0 0"><button type="button" id="bkGo">Schon einmal gelernt? Hier Sicherungscode einfügen</button></p>
+
+  <h2>Deine drei Lernziele</h2>
+  <p class="hint">Wie auf deinem Lernzettel: Der Smiley malt sich an, wenn du ein Ziel gut kannst.</p>
+  <div id="goals">
+    <button class="card goal" type="button" data-act="go:wirbel" data-goal="wirbel">
+      <svg class="smiley" viewBox="0 0 40 40" aria-hidden="true"><clipPath id="c-wirbel"><rect x="0" y="40" width="40" height="40"/></clipPath><circle class="fillc" cx="20" cy="20" r="17" clip-path="url(#c-wirbel)"/><circle class="ring" cx="20" cy="20" r="17"/><circle class="e" cx="14" cy="16" r="2.2"/><circle class="e" cx="26" cy="16" r="2.2"/><path class="m" d="M12 24q8 8 16 0"/></svg>
+      <span><span class="gt">Wirbeltiere und Säugetiere</span><br><span class="gs">Kennzeichen nennen, Verwandtschaft begründen</span><span class="bar" style="display:block"><i></i></span></span>
+      <span class="pc">0 %</span>
+    </button>
+    <button class="card goal" type="button" data-act="go:skelett" data-goal="skelett">
+      <svg class="smiley" viewBox="0 0 40 40" aria-hidden="true"><clipPath id="c-skelett"><rect x="0" y="40" width="40" height="40"/></clipPath><circle class="fillc" cx="20" cy="20" r="17" clip-path="url(#c-skelett)"/><circle class="ring" cx="20" cy="20" r="17"/><circle class="e" cx="14" cy="16" r="2.2"/><circle class="e" cx="26" cy="16" r="2.2"/><path class="m" d="M12 24q8 8 16 0"/></svg>
+      <span><span class="gt">Skelett</span><br><span class="gs">Knochen benennen und beschriften</span><span class="bar" style="display:block"><i></i></span></span>
+      <span class="pc">0 %</span>
+    </button>
+    <button class="card goal" type="button" data-act="go:zahn" data-goal="zahn">
+      <svg class="smiley" viewBox="0 0 40 40" aria-hidden="true"><clipPath id="c-zahn"><rect x="0" y="40" width="40" height="40"/></clipPath><circle class="fillc" cx="20" cy="20" r="17" clip-path="url(#c-zahn)"/><circle class="ring" cx="20" cy="20" r="17"/><circle class="e" cx="14" cy="16" r="2.2"/><circle class="e" cx="26" cy="16" r="2.2"/><path class="m" d="M12 24q8 8 16 0"/></svg>
+      <span><span class="gt">Zahn und Gebiss</span><br><span class="gs">Zahn und Gebisstypen beschriften, Zähne gesund halten</span><span class="bar" style="display:block"><i></i></span></span>
+      <span class="pc">0 %</span>
+    </button>
+  </div>
+
+  <h2>Dein Plan bis zum Test</h2>
+  <ol id="plan"></ol>
+
+  <h2>Abzeichen</h2>
+  <div id="badges"></div>
+  <h2 id="bkHead">Fortschritt sichern</h2>
+  <div class="card bk">
+    <p class="hint">Der Sicherungscode enthält deinen ganzen Lernstand. Heb ihn gut auf, zum Beispiel als WhatsApp-Nachricht an dich selbst. Mit dem Code holst du deinen Stand auf jedem Gerät zurück.</p>
+    <button class="btn" id="bkMake" type="button">Sicherungscode erstellen</button>
+    <div id="bkBox" hidden>
+      <label class="hint" for="bkOut">Dein Sicherungscode</label>
+      <textarea id="bkOut" rows="3" readonly></textarea>
+      <button class="btn primary" id="bkCopy" type="button">Code kopieren</button>
+      <p class="hint" id="bkMsg" style="margin:8px 0 0"></p>
+    </div>
+    <hr>
+    <label class="hint" for="bkIn">Sicherungscode einfügen</label>
+    <textarea id="bkIn" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="LB-…"></textarea>
+    <button class="btn" id="bkLoad" type="button">Fortschritt wiederherstellen</button>
+    <p id="bkLoadMsg" style="margin:8px 0 0"></p>
+  </div>
+
+  <h2>Ton und Vorlesen</h2>
+  <div class="card">
+    <div class="vrow"><label for="voiceSel">Stimme</label><select id="voiceSel"><option value="auto">Automatisch: natürlichste verfügbare Stimme</option></select></div>
+    <div class="vrow"><label for="rateSel">Tempo</label><select id="rateSel"><option value="0.8">langsam</option><option value="0.95" selected>normal</option><option value="1.1">schnell</option></select></div>
+    <p class="hint" id="voiceInfo" style="margin:0 0 12px">Stimmen werden gesucht …</p>
+    <button class="btn" id="soundTest" type="button">Ton und Stimme testen</button>
+    <p id="soundStat" style="margin:10px 0 0">Tippe auf „Ton und Stimme testen“. Du solltest einen Signalton und einen gesprochenen Satz hören.</p>
+    <p class="hint" style="margin:6px 0 0">Kein Ton? Medienlautstärke aufdrehen, Stummschalter und „Nicht stören“ prüfen.</p>
+  </div>
+  <p class="hint" style="margin-top:14px">Dein Fortschritt wird auf diesem Gerät gespeichert.</p>
+  <div class="reset"><button type="button" id="resetBtn">Fortschritt zurücksetzen</button></div>
+</section>
+
+<!-- ================= LERNPFAD ================= -->
+<style>
+#pathMap{position:relative;margin-top:14px}
+#pathMap svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.road{fill:none;stroke:var(--line);stroke-width:5;stroke-dasharray:1 12;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.road.on{stroke:var(--glow);stroke-dasharray:none;stroke-width:4}
+.node{position:absolute;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;border:3px solid var(--line);background:var(--panel);color:var(--mute);font:700 22px var(--display);cursor:pointer;padding:0}
+.node.done{background:var(--glow);border-color:var(--glow);color:#04223d}
+.node.cur{border-color:var(--signal);color:var(--signal);animation:nodepulse 1.8s ease-out infinite}
+@keyframes nodepulse{from{box-shadow:0 0 0 0 rgba(255,147,69,.55)}to{box-shadow:0 0 0 16px rgba(255,147,69,0)}}
+.node.lock{color:#4f7499;border-color:#1b4169;background:#0a2947}
+.nlabel{position:absolute;transform:translateY(-50%);font-size:13px;line-height:1.25;color:var(--mute)}
+.nlabel b{display:block;font:700 15px/1.2 var(--display);color:var(--bone)}
+.nlabel.l{left:calc(24% + 42px);right:2px}.nlabel.r{left:2px;right:calc(24% + 42px);text-align:right}
+.nlabel .go{color:var(--signal);font-weight:700}
+.stars{color:var(--xp);letter-spacing:2px;font-size:15px}.stars i,.bigstars i{font-style:normal;color:var(--line)}
+.chap{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center}
+.chap span{display:inline-block;font:700 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#04223d;background:var(--xp);border-radius:20px;padding:5px 14px}
+</style>
+<section class="view" id="v-pfad">
+  <p class="eyebrow">Schritt für Schritt durch den ganzen Stoff</p>
+  <h1>Lernpfad</h1>
+  <p class="hint" style="margin:8px 0">Jede Station erklärt ein Stück Wissen. Dazwischen löst du Aufgaben. Erst dann öffnet sich die nächste Station.</p>
+  <div class="bar"><i id="pathBar"></i></div>
+  <p class="hint" style="margin:6px 0 0"><span id="pathTxt">0 von 17 Stationen geschafft</span> <span id="pathHint" style="color:var(--signal)"></span></p>
+  <div id="pathMap"></div>
+</section>
+
+<!-- ================= LERNEN ================= -->
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 14px}
+.seg button{font:700 14px var(--display);padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--mute);cursor:pointer;min-height:44px}
+.seg button.on{background:var(--glow);color:#04223d;border-color:var(--glow)}
+.topic{display:none;flex-direction:column;gap:12px}.topic.on{display:flex}
+.kz{list-style:none;padding:0;counter-reset:k}
+.kz li{counter-increment:k;display:grid;grid-template-columns:30px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);margin:0}
+.kz li:first-child{border-top:0}
+.kz li::before{content:counter(k);font:700 18px var(--display);color:var(--signal);text-align:center}
+.kz b{font-family:var(--display)}
+.memo{border-left:4px solid var(--xp);padding:8px 12px;background:rgba(255,211,77,.08);border-radius:0 10px 10px 0;margin-top:8px}
+.memo b{color:var(--xp)}
+.kl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kl div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;color:var(--mute)}
+.kl b{display:block;font:700 15px var(--display);color:var(--bone)}
+.kl .land b{color:var(--glow)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font:700 13px var(--display);color:var(--glow);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.scan{display:grid;grid-template-columns:92px 1fr;gap:8px;height:250px}
+.pane{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#04182d;min-width:0;min-height:0}
+.pane svg{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+.skel{filter:drop-shadow(0 0 4px rgba(111,227,255,.5))}
+.skel .f{fill:var(--bone);stroke:none}.skel .l{stroke:var(--bone);fill:none;stroke-linecap:round}
+.skel .fs{fill:var(--bone);fill-opacity:.5;stroke:var(--bone);stroke-width:4;stroke-linejoin:round}
+.skel .d{fill:#04182d}.skel .dl{stroke:#04182d;stroke-width:1.6;fill:none}.skel .o{stroke:#04182d;stroke-width:1.5}
+.skel g.hi .f,.skel g.hi .fs{fill:var(--signal)}.skel g.hi .l,.skel g.hi .fs{stroke:var(--signal)}
+.skel g.bad .f,.skel g.bad .fs{fill:var(--bad)}.skel g.bad .l,.skel g.bad .fs{stroke:var(--bad)}
+.ping{fill:none;stroke:var(--signal);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ping 1.5s ease-out infinite}
+@keyframes ping{from{transform:scale(.5);opacity:1}to{transform:scale(1.9);opacity:0}}
+.skel .hit *{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}.skel .hit .hl{fill:none}
+.info{background:var(--panel2);border-radius:10px;padding:10px 12px;margin:8px 0}
+.info b{font-family:var(--display);color:var(--signal);margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:7px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);color:var(--bone);cursor:pointer;min-height:36px}
+.chip.on{background:var(--signal);border-color:var(--signal);color:#2a1200;font-weight:700}
+.tooth{display:block;width:100%;max-width:360px;margin:0 auto;height:auto}
+.tooth .bd circle{fill:var(--panel2);stroke:var(--glow);stroke-width:1.5}.tooth .bd text{fill:var(--bone);font:700 12px var(--display);text-anchor:middle;dominant-baseline:central}
+.tooth .bd.hi circle{fill:var(--signal);stroke:var(--signal)}.tooth .bd.hi text{fill:#2a1200}
+.tooth .bd{cursor:pointer}.tooth .ld{stroke:var(--bone);stroke-width:1;fill:none}.tooth .br{stroke:var(--bone);stroke-width:1.6;fill:none}
+.geb{display:block;width:100%;height:auto}
+.geb .sk{fill:#1c4d80;stroke:var(--line);stroke-width:1.5}.geb .ti{fill:var(--glow)}.geb .tc{fill:var(--signal)}.geb .tb{fill:var(--bone)}.geb .tr{fill:var(--xp)}.geb .th{fill:#c9996a}
+.geb .tn{stroke:var(--glow);stroke-width:7;fill:none;stroke-linecap:round}.geb .ey{fill:#04182d}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.gcard h3{color:var(--bone)}.gcard .food{font:700 14px var(--display);color:var(--xp)}
+</style>
+<section class="view" id="v-lernen">
+  <p class="eyebrow">Nachschlagen</p>
+  <h1>Wissen</h1>
+  <div class="seg" id="seg" role="tablist">
+    <button type="button" class="on" data-topic="wirbel">Wirbeltiere</button>
+    <button type="button" data-topic="skelett">Skelett</button>
+    <button type="button" data-topic="zahn">Zahn und Gebiss</button>
+  </div>
+
+  <div class="topic on" id="t-wirbel">
+    <div class="card">
+      <h3>Die 7 Kennzeichen der Wirbeltiere</h3>
+      <ol class="kz">
+        <li><span><b>Schädel</b> mit Gehirn, Sinnesorganen und Kiefern. Er schützt das Gehirn und trägt die Kiefer.</span></li>
+        <li><span><b>Haut</b> mit Schleim, Schuppen, Federn oder Haaren. Sie schützt den Körper.</span></li>
+        <li><span><b>Innenskelett mit Wirbelsäule.</b> Es stützt, gibt die Form und die Muskeln setzen daran an. In der Wirbelsäule liegt das Rückenmark.</span></li>
+        <li><span><b>Herz und Blutgefäße.</b> Das Herz pumpt Blut. Das Blut bringt Nährstoffe und Sauerstoff zu den Organen.</span></li>
+        <li><span><b>Lunge oder Kiemen.</b> Hier kommt neuer Sauerstoff ins Blut. Fische atmen mit Kiemen.</span></li>
+        <li><span><b>Magen und Darm.</b> Der Magen speichert die Nahrung, im Darm wird sie verdaut und ins Blut aufgenommen.</span></li>
+        <li><span><b>Nieren und Harnblase.</b> Die Nieren holen Giftstoffe aus dem Blut. Der Harn sammelt sich in der Harnblase.</span></li>
+      </ol>
+      <div class="memo"><b>Merksatz:</b> <b>S</b>chlaue <b>H</b>unde <b>i</b>m <b>H</b>aus <b>l</b>ieben <b>M</b>amas <b>N</b>udeln. Schädel, Haut, Innenskelett, Herz, Lunge, Magen, Nieren.</div>
+      <p class="hint" style="margin-top:8px">Der Körper besteht bei fast allen Wirbeltieren aus Kopf, Rumpf, vier Gliedmaßen und Schwanz.</p>
+    </div>
+    <div class="card">
+      <h3>Die 6 Klassen der Wirbeltiere</h3>
+      <div class="kl">
+        <div><b>Knorpelfische</b>Hai, Rochen</div>
+        <div><b>Knochenfische</b>Forelle, Hecht, Karpfen</div>
+        <div class="land"><b>Amphibien</b>Frosch, Salamander, Kaulquappe</div>
+        <div class="land"><b>Reptilien</b>Kreuzotter, Schildkröte, Krokodil</div>
+        <div class="land"><b>Vögel</b>Amsel, Weißstorch, Seeadler</div>
+        <div class="land"><b>Säugetiere</b>Löwe, Elefant, Wal, Fledermaus</div>
+      </div>
+      <p style="margin-top:8px">Die hell markierten Klassen sind die <b>Vierfüßer</b> (Landwirbeltiere). Auch Vögel gehören dazu: zwei Flügel und zwei Beine sind vier Gliedmaßen.</p>
+      <p class="hint">Muschel, Regenwurm und Schmetterling haben keine Wirbelsäule. Sie sind wirbellose Tiere.</p>
+    </div>
+    <div class="card">
+      <h3>Säugetiere erkennen</h3>
+      <ul>
+        <li>Haut mit <b>Haaren</b> (Fell)</li>
+        <li>Die Jungen werden <b>lebend geboren</b> und mit <b>Muttermilch gesäugt</b></li>
+        <li>Atmung mit <b>Lungen</b>, auch beim Wal</li>
+        <li>Gleichbleibende Körpertemperatur</li>
+        <li>Gebiss mit <b>drei Zahntypen</b></li>
+      </ul>
+      <p class="hint" style="margin-top:8px">Schau zusätzlich in dein Heft. Dort stehen die Kennzeichen so, wie ihr sie in der Schule aufgeschrieben habt.</p>
+    </div>
+    <div class="card">
+      <h3>Nahe verwandt oder nicht?</h3>
+      <p>Je mehr auffällige Merkmale zwei Tierarten gemeinsam haben, desto näher sind sie verwandt. Verwandte Tiere stammen von gemeinsamen Vorfahren ab.</p>
+      <p><b>So findest du den Außenseiter:</b></p>
+      <ol>
+        <li>Bestimme bei jedem Tier die Klasse.</li>
+        <li>Suche das Tier, das aus der Reihe fällt.</li>
+        <li>Begründe mit einem Merkmal, zum Beispiel: „Die Fledermaus hat Fell und säugt ihre Jungen, die anderen drei sind Vögel mit Federn.“</li>
+      </ol>
+    </div>
+    <button class="btn primary wide" type="button" data-act="quiz:wirbel">Wirbeltiere üben</button>
+  </div>
+
+  <div class="topic" id="t-skelett">
+    <div class="card">
+      <h3>Knochen-Scanner</h3>
+      <p class="hint">Tippe auf einen Namen. Der Knochen leuchtet orange.</p>
+      <div id="exSkel"></div>
+    </div>
+    <div class="card">
+      <h3>Wozu ein Skelett?</h3>
+      <p>Das Skelett des Menschen hat etwas mehr als 200 Knochen. Es hat drei Aufgaben:</p>
+      <ul>
+        <li><b>Stützen:</b> Es gibt dem Körper Halt und Gestalt.</li>
+        <li><b>Schützen:</b> Der Schädel schützt das Gehirn, der Brustkorb Herz und Lunge.</li>
+        <li><b>Bewegen:</b> Zusammen mit den Muskeln macht es Bewegungen möglich.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Die Bereiche</h3>
+      <ul>
+        <li><b>Schädel:</b> Nur der Unterkiefer ist beweglich.</li>
+        <li><b>Wirbelsäule:</b> Sie trägt den Schädel.</li>
+        <li><b>Brustkorb:</b> Rippen und Brustbein.</li>
+        <li><b>Schultergürtel:</b> Schulterblatt und Schlüsselbein. Er verbindet die Arme mit dem Rumpf.</li>
+        <li><b>Becken:</b> Es verbindet die Beine mit dem Rumpf.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Arm und Bein sind ähnlich gebaut</h3>
+      <table class="tbl">
+        <tr><th>Arm</th><th>Bein</th></tr>
+        <tr><td>Oberarmknochen</td><td>Oberschenkelknochen</td></tr>
+        <tr><td>Elle und Speiche</td><td>Schienbein und Wadenbein</td></tr>
+        <tr><td>8 Handwurzelknochen</td><td>7 Fußwurzelknochen</td></tr>
+        <tr><td>5 Mittelhandknochen</td><td>5 Mittelfußknochen</td></tr>
+        <tr><td>14 Fingerknochen</td><td>14 Zehenknochen</td></tr>
+        <tr><td><b>Hand: 27 Knochen</b></td><td><b>Fuß: 26 Knochen</b></td></tr>
+      </table>
+      <div class="memo"><b>Merkhilfe:</b> Die Speiche liegt auf der Daumenseite. Das Schienbein ist der dicke Knochen vorne, das Wadenbein der dünne außen. Die Kniescheibe sitzt vorne am Knie.</div>
+    </div>
+    <div class="card">
+      <h3>Drei Knochenformen</h3>
+      <ul>
+        <li><b>Lange Knochen</b> (Röhrenknochen): Oberarmknochen, Oberschenkelknochen</li>
+        <li><b>Flache Knochen</b> (Plattenknochen): Schädelknochen, Schulterblatt</li>
+        <li><b>Kurze Knochen:</b> Fingerknochen, Zehenknochen</li>
+      </ul>
+    </div>
+    <button class="btn primary wide" type="button" data-act="quiz:skelett">Skelett üben</button>
+  </div>
+
+  <div class="topic" id="t-zahn">
+    <div class="card">
+      <h3>Drei Zahntypen, drei Aufgaben</h3>
+      <ul>
+        <li><b>Schneidezähne:</b> schmale, scharfe Kanten zum Abbeißen und Abschaben</li>
+        <li><b>Eckzähne:</b> spitz, zum Fassen und Festhalten der Beute</li>
+        <li><b>Backenzähne:</b> zum Kauen (Mahlzähne), Zerreißen (Reißzähne) oder Aufknacken</li>
+      </ul>
+      <p class="hint" style="margin-top:8px">Reptilien haben nur einen Zahntyp: spitze, kegelförmige Fangzähne. Die meisten Säugetiere bekommen nach dem Milchgebiss ein Dauergebiss.</p>
+    </div>
+    <div class="card">
+      <h3>Zahn-Scanner</h3>
+      <p class="hint">Tippe auf eine Nummer oder einen Buchstaben.</p>
+      <div id="exTooth"></div>
+      <div class="memo"><b>Von oben nach unten:</b> Krone, Hals, Wurzel.<br><b>Von außen nach innen:</b> Zahnschmelz, Zahnbein, Zahnhöhle.</div>
+    </div>
+    <div class="card">
+      <h3>Gebisstypen: Das Gebiss verrät die Nahrung</h3>
+      <div class="legend"><span><i style="background:var(--glow)"></i>Schneidezähne</span><span><i style="background:var(--signal)"></i>Eckzähne</span><span><i style="background:var(--bone)"></i>Backenzähne</span><span><i style="background:var(--xp)"></i>Reißzähne</span><span><i style="background:#c9996a"></i>Hornplatte</span></div>
+      <p class="hint">Die Zeichnungen sind vereinfachte Schemas.</p>
+    </div>
+    <div id="gebList" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div class="card">
+      <h3>Zähne gesund halten</h3>
+      <ul>
+        <li>Mindestens zweimal täglich gründlich putzen, vor allem vor dem Schlafen</li>
+        <li>Auch die Zahnzwischenräume reinigen</li>
+        <li>Wenig Süßes und wenig zuckerhaltige Getränke</li>
+        <li>Zahnpasta mit Fluorid stärkt den Zahnschmelz</li>
+        <li>Regelmäßig zur Kontrolle in die Zahnarztpraxis</li>
+      </ul>
+      <p style="margin-top:8px"><b>So entsteht Karies:</b> Bakterien im Zahnbelag machen aus Zucker Säure. Die Säure greift den Zahnschmelz an. Zahnschmelz wächst nicht nach, deshalb bleibt ein Loch.</p>
+    </div>
+    <button class="btn primary wide" type="button" data-act="quiz:zahn">Zahn und Gebiss üben</button>
+  </div>
+</section>
+
+<!-- ================= TRAINING ================= -->
+<style>
+.modes{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.mode{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;width:100%;cursor:pointer;align-items:center}
+.mode .mt{font:700 17px var(--display)}.mode .md{grid-column:1;font-size:14px;color:var(--mute)}
+.mode .mm{grid-row:1/3;grid-column:2;font:700 13px var(--display);color:var(--glow);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mode.star{border-color:var(--signal)}
+.grp{font:500 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 0}
+</style>
+<section class="view" id="v-training">
+  <p class="eyebrow">Üben</p>
+  <h1>Training</h1>
+  <div class="modes">
+    <button class="card mode star" type="button" data-act="weak"><span class="mt">Schwächen trainieren</span><span class="md">Nur Aufgaben, die du noch nicht kannst</span><span class="mm" id="m-weak"></span></button>
+    <button class="card mode" type="button" data-act="quiz:all"><span class="mt">Gemischtes Quiz</span><span class="md">10 Fragen quer durch den ganzen Stoff</span><span class="mm" id="m-all"></span></button>
+    <button class="card mode" type="button" data-act="cards"><span class="mt">Karteikarten: Erklär es laut</span><span class="md">Erkläre die Antwort jemandem, dann deckst du auf</span><span class="mm" id="m-cards"></span></button>
+    <p class="grp">Tipp-Modus: selbst schreiben</p>
+    <button class="card mode" type="button" data-act="typebones"><span class="mt">Knochen schreiben</span><span class="md">Der Knochen leuchtet, du schreibst den Namen</span><span class="mm">Tippen</span></button>
+    <button class="card mode" type="button" data-act="typetooth"><span class="mt">Zahnteile schreiben</span><span class="md">Ohne Auswahl, wie beim Beschriften am Test</span><span class="mm">Tippen</span></button>
+    <button class="card mode" type="button" data-act="lists"><span class="mt">Aus dem Kopf aufzählen</span><span class="md">7 Kennzeichen, 6 Klassen, 3 Aufgaben, 3 Zahntypen</span><span class="mm" id="m-lists"></span></button>
+    <p class="grp">Skelett</p>
+    <button class="card mode" type="button" data-act="bones"><span class="mt">Welcher Knochen leuchtet?</span><span class="md">4 Antworten zur Auswahl</span><span class="mm" id="m-bones"></span></button>
+    <button class="card mode" type="button" data-act="bonespro"><span class="mt">Beschriften wie am Test</span><span class="md">Alle 20 Begriffe aus dem Kasten zur Auswahl</span><span class="mm">Profi</span></button>
+    <button class="card mode" type="button" data-act="bonestap"><span class="mt">Finde den Knochen</span><span class="md">Hineinzoomen und den richtigen Knochen antippen</span><span class="mm">Tippen</span></button>
+    <p class="grp">Zahn und Gebiss</p>
+    <button class="card mode" type="button" data-act="tooth"><span class="mt">Zahn beschriften</span><span class="md">Krone, Schmelz, Zahnbein und alle anderen Teile</span><span class="mm" id="m-tooth"></span></button>
+    <button class="card mode" type="button" data-act="geb"><span class="mt">Gebiss-Detektiv</span><span class="md">Gebiss ansehen, Typ und Nahrung bestimmen</span><span class="mm" id="m-geb"></span></button>
+    <p class="grp">Wirbeltiere</p>
+    <button class="card mode" type="button" data-act="odd"><span class="mt">Wer passt nicht dazu?</span><span class="md">Vier Tiere, eines ist nicht eng verwandt</span><span class="mm" id="m-odd"></span></button>
+    <button class="card mode" type="button" data-act="quiz:wirbel"><span class="mt">Kennzeichen und Klassen</span><span class="md">Fragen zu Wirbeltieren und Säugetieren</span><span class="mm" id="m-wirbel"></span></button>
+  </div>
+</section>
+
+<!-- ================= TEST ================= -->
+<section class="view" id="v-test">
+  <p class="eyebrow">Generalprobe</p>
+  <h1>Probetest</h1>
+  <div class="card" style="margin-top:14px">
+    <p><b>18 Aufgaben</b> aus allen drei Lernzielen, in der Reihenfolge deines Lernzettels.</p>
+    <ul>
+      <li>Während des Tests siehst du nicht, ob eine Antwort stimmt.</li>
+      <li>Am Ende bekommst du eine geschätzte Note und alle Fehler mit Erklärung.</li>
+      <li>Plane etwa 10 bis 15 Minuten ein. Die Zeit läuft mit.</li>
+    </ul>
+    <p style="margin-top:10px">Dein bestes Ergebnis: <b id="bestTxt">noch kein Probetest</b></p>
+  </div>
+  <button class="btn primary wide" type="button" data-act="test" style="margin-top:14px">Probetest starten</button>
+  <div class="card" style="margin-top:14px">
+    <h3>Tipp von deinem Lernzettel</h3>
+    <p>Du kannst etwas wirklich gut, wenn du es anderen erklären kannst. Hol dir Mama, Papa oder Geschwister dazu und starte im Training die Karteikarten.</p>
+  </div>
+</section>
+</main>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid var(--line);background:#051a30}
+nav button{background:none;border:0;padding:8px 2px 12px;font:500 12px var(--display);color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--glow)}
+</style>
+<nav id="nav">
+  <button type="button" class="on" data-v="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</button>
+  <button type="button" data-v="pfad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>Lernpfad</button>
+  <button type="button" data-v="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>Wissen</button>
+  <button type="button" data-v="training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Training</button>
+  <button type="button" data-v="test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8zM8 5H5v16h14V5h-3M8 12l2.5 2.5L16 10"/></svg>Probetest</button>
+</nav>
+</div>
+
+<!-- ================= AUFGABEN-ANSICHT ================= -->
+<style>
+#run{position:fixed;top:var(--vt,0px);height:var(--vh,100%);left:50%;transform:translateX(-50%);width:100%;max-width:560px;z-index:20;background:var(--film);display:flex;flex-direction:column}
+.runtop{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#runClose{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:18px;cursor:pointer}
+#runTitle{font:700 14px var(--display);margin-bottom:5px}
+#runCount{font:700 14px var(--display);color:var(--mute);font-variant-numeric:tabular-nums}
+#runBody{flex:1;overflow-y:auto;padding:16px 16px 28px}
+.qtext{font:700 20px/1.25 var(--display);margin-bottom:12px;text-wrap:balance}
+.vis{margin-bottom:12px}.vis.tight .scan{height:190px}.vis.small .scan{height:150px}.vis.small .tooth,.vis.small .geb{max-width:220px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opt{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;min-height:48px;font-size:16px;line-height:1.3}
+.opts.grid .opt{padding:8px 10px;font-size:14px;min-height:42px;overflow-wrap:anywhere}
+.opt:disabled{cursor:default;opacity:.75}
+.opt.ok{border-color:var(--good);background:rgba(89,224,143,.16);opacity:1}.opt.no{border-color:var(--bad);background:rgba(255,112,136,.16);opacity:1}
+.fb{border-radius:12px;padding:12px 14px;margin:14px 0 10px;border:1px solid var(--line);background:var(--panel)}
+.fb.good{border-color:var(--good)}.fb.bad{border-color:var(--bad)}
+.fb .hd{display:block;font:700 16px var(--display);margin-bottom:2px}.fb.good .hd{color:var(--good)}.fb.bad .hd{color:var(--bad)}
+.xpgain{display:inline-block;margin-left:6px;font:700 13px var(--display);color:var(--xp)}
+.tapwrap svg{display:block;width:100%;max-width:400px;margin:0 auto;height:auto;max-height:70vh}
+.tapwrap .btn{margin-bottom:8px}
+.end{text-align:center;padding:10px 0 4px}
+.end .big{font:700 64px/1 var(--display);color:var(--xp);font-variant-numeric:tabular-nums}
+.grade{width:110px;height:110px;border-radius:50%;margin:8px auto;display:grid;place-items:center;font:700 60px var(--display);border:4px solid var(--good);color:var(--good)}
+.grade.g3,.grade.g4{border-color:var(--xp);color:var(--xp)}.grade.g5{border-color:var(--bad);color:var(--bad)}
+.gname{font:700 22px var(--display)}
+.newbadge{border:1px solid var(--xp);background:rgba(255,211,77,.1);border-radius:12px;padding:10px;margin:10px 0;font-family:var(--display)}
+.rev{margin-bottom:10px;text-align:left}.rev .no{color:var(--bad)}.rev .ok{color:var(--good)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.flash{min-height:150px;display:flex;flex-direction:column;justify-content:center;margin-bottom:12px}
+.flash .ans{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#fx{position:fixed;inset:0;z-index:50;pointer-events:none}
+#toast{position:fixed;left:50%;top:calc(var(--vt,0px) + var(--vh,100%) - 72px);transform:translate(-50%,-100%);z-index:60;max-width:min(92vw,520px);background:var(--bone);color:#04223d;font:700 14px var(--display);padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.4);text-align:center}
+.spk{display:inline-grid;place-items:center;width:34px;height:34px;margin-left:8px;vertical-align:middle;border-radius:50%;border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:0}
+.spk svg{width:18px;height:18px;fill:none;stroke:var(--glow);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nospeak .spk,.nospeak #autoBtn{display:none}
+.btn:disabled{opacity:.5;cursor:default}
+.lesson{margin-bottom:12px}.lesson h2{margin:0 0 10px;font-size:21px}
+#lsEx{margin-bottom:12px}
+.chip.seen{border-color:var(--good);color:var(--good)}
+.tooth .bd.seen circle{stroke:var(--good);stroke-width:2.5}
+.tform{margin-top:4px}.trow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:4px}
+.trow input{font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#04182d;color:var(--bone);min-width:0;min-height:48px}
+.slots{padding-left:26px;margin:0 0 8px}.slots li{padding:8px 10px;margin-bottom:6px;border:1px dashed var(--line);border-radius:10px;color:var(--mute)}
+.slots li.got{border:1px solid var(--good);color:var(--bone);background:rgba(89,224,143,.12)}.slots li.miss{border:1px solid var(--bad);color:var(--bone)}
+#listGive{margin-top:10px}
+.bigstars{font-size:58px;line-height:1.1;color:var(--xp);letter-spacing:6px}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pstats div{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 8px;font-size:12px;line-height:1.3;color:var(--mute)}
+.pstats b{display:block;font:700 19px var(--display);color:var(--bone);font-variant-numeric:tabular-nums}
+.weak{font-size:14px;color:var(--mute)}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sol{margin-top:4px}.pts{list-style:none;padding:0}.pts li{margin:0}
+.pts label{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:7px 0;cursor:pointer;align-items:start}
+.pts input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--good)}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.rate .btn{font-size:14px;padding:8px 4px}
+.rate [data-rate="1"]{border-color:var(--good);color:var(--good)}.rate [data-rate="0.5"]{border-color:var(--xp);color:var(--xp)}.rate [data-rate="0"]{border-color:var(--bad);color:var(--bad)}
+.bkq{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);text-align:center}.bkq .hint{margin:8px 0 0}
+.rev .part{color:var(--xp)}.flash ul.ans{padding-left:20px}
+</style>
+<div id="run" hidden>
+  <div class="runtop">
+    <button id="runClose" type="button" aria-label="Schließen">✕</button>
+    <div><div id="runTitle"></div><div class="bar"><i id="runBar"></i></div></div>
+    <span id="runCount"></span>
+  </div>
+  <div id="runBody"></div>
+</div>
+<canvas id="fx" hidden></canvas>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const n1=v=>+v.toFixed(1);
+
+/* ---------- Speicher ---------- */
+const KEY='lionel-bio-v1';
+let S={xp:0,r:{},cards:{},days:[],badges:{},best:0,row:0,maxRow:0,sound:true,auto:false,voice:'auto',rate:.95,path:{},pa:{},paBest:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const CN='lionel-bio',CU='/lionel-state.json';
+function cachePut(j){try{if('caches' in window)caches.open(CN).then(c=>c.put(CU,new Response(j,{headers:{'Content-Type':'application/json'}}))).catch(()=>{})}catch(e){}}
+const save=()=>{S.t=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(KEY,j)}catch(e){}cachePut(j)};
+
+/* ---------- Daten: Skelett ---------- */
+// [id, Name, Merksatz, Zone, Anker [Abstand zur Mitte, y]]
+const BONES=[
+['schaedel','Schädel','Er schützt das Gehirn. Nur der Unterkiefer ist beweglich.','top',[0,50]],
+['wirbelsaeule','Wirbelsäule','Sie trägt den Schädel und stützt den Körper. In ihr liegt das Rückenmark.','top',[0,255]],
+['schluesselbein','Schlüsselbein','Es bildet mit dem Schulterblatt den Schultergürtel.','top',[35,112]],
+['schulterblatt','Schulterblatt','Ein flacher Knochen. Er gehört zum Schultergürtel und verbindet den Arm mit dem Rumpf.','top',[57,140]],
+['brustbein','Brustbein','Es bildet mit den Rippen den Brustkorb.','top',[0,150]],
+['rippen','Rippen','Sie bilden mit dem Brustbein den Brustkorb und schützen Herz und Lunge.','top',[42,172]],
+['oberarm','Oberarmknochen','Ein langer Röhrenknochen. An ihn schließen Elle und Speiche an.','top',[74,170]],
+['speiche','Speiche','Unterarmknochen auf der Daumenseite.','arm',[89,268]],
+['elle','Elle','Unterarmknochen auf der Seite des kleinen Fingers.','arm',[77.5,268]],
+['handwurzel','Handwurzelknochen','8 kleine Knochen zwischen Unterarm und Mittelhand.','arm',[87,316]],
+['mittelhand','Mittelhandknochen','5 Knochen in der Handfläche.','arm',[88,336]],
+['finger','Fingerknochen','14 kurze Knochen pro Hand.','arm',[89,362]],
+['becken','Beckenknochen','Das Becken verbindet die Beine mit dem Rumpf.','hip',[40,338]],
+['oberschenkel','Oberschenkelknochen','Der längste Knochen des Körpers, ein Röhrenknochen.','hip',[30,416]],
+['kniescheibe','Kniescheibe','Sie liegt vorne am Knie.','leg',[24,479]],
+['schienbein','Schienbein','Der dicke Unterschenkelknochen vorne.','leg',[20.5,535]],
+['wadenbein','Wadenbein','Der dünne Unterschenkelknochen außen.','leg',[31.5,535]],
+['fusswurzel','Fußwurzelknochen','7 Knochen zwischen Unterschenkel und Mittelfuß.','leg',[24,592]],
+['mittelfuss','Mittelfußknochen','5 Knochen im Mittelfuß.','leg',[26,609]],
+['zehen','Zehenknochen','14 kurze Knochen pro Fuß.','leg',[28,625]]
+];
+const BONE=Object.fromEntries(BONES.map(b=>[b[0],b]));
+const ZONE={top:'40 0 220 330',arm:'196 216 96 170',hip:'70 300 160 190',leg:'102 456 96 184'};
+const PAIR={elle:'speiche',speiche:'elle',schienbein:'wadenbein',wadenbein:'schienbein',handwurzel:'fusswurzel',fusswurzel:'handwurzel',mittelhand:'mittelfuss',mittelfuss:'mittelhand',finger:'zehen',zehen:'finger',oberarm:'oberschenkel',oberschenkel:'oberarm',schluesselbein:'schulterblatt',schulterblatt:'schluesselbein',brustbein:'rippen',rippen:'brustbein'};
+
+function skel(o={}){
+  const g={},add=(id,s)=>{g[id]=(g[id]||'')+s};
+  const L=(x1,y1,x2,y2,w,x='')=>`<line class="l" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"${x}/>`;
+  const C=(x,y,r,c='f')=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
+  const B=(x1,y1,x2,y2,w)=>L(x1,y1,x2,y2,w)+C(x1,y1,n1(w*.78))+C(x2,y2,n1(w*.78));
+  let hit='';const H=(id,s)=>{hit+=`<g data-b="${id}" class="hit">${s}</g>`};
+  add('schaedel','<path class="f" d="M150 12C177 12 187 33 187 52 187 66 181 74 175 78L173 90C171 99 160 103 150 103 140 103 129 99 127 90L125 78C119 74 113 66 113 52 113 33 123 12 150 12Z"/><ellipse class="d" cx="137" cy="56" rx="8.5" ry="9.5"/><ellipse class="d" cx="163" cy="56" rx="8.5" ry="9.5"/><path class="d" d="M150 66l-4.5 9h9z"/><path class="dl" d="M135 88h30M140 84v8M145 84v8M150 84v8M155 84v8M160 84v8"/>');
+  for(let i=0;i<18;i++)add('wirbelsaeule',`<rect class="f" x="143.5" y="${106+i*12}" width="13" height="8.5" rx="3"/>`);
+  add('brustbein','<rect class="f o" x="144" y="119" width="12" height="60" rx="5"/>');
+  add('becken','<path class="f" d="M150 322C140 317 122 311 108 317 97 323 99 344 109 356 117 365 128 367 134 363L138 373C140 381 146 385 150 385 154 385 160 381 162 373L166 363C172 367 183 365 191 356 201 344 203 323 192 317 178 311 160 317 150 322Z"/><ellipse class="d" cx="150" cy="347" rx="15" ry="11"/>');
+  H('rippen','<ellipse cx="150" cy="180" rx="50" ry="64"/>');
+  const late=[];
+  for(const s of[-1,1]){
+    const X=d=>n1(150+s*d);
+    const sc=`M${X(42)} 124L${X(66)} 119L${X(55)} 170Z`;
+    add('schulterblatt',`<path class="fs" d="${sc}"/>`);H('schulterblatt',`<path d="${sc}" stroke-width="8"/>`);
+    const cl=`M${X(9)} 117Q${X(36)} 108 ${X(62)} 115`;
+    add('schluesselbein',`<path class="l" stroke-width="6" d="${cl}"/>`);late.push(['schluesselbein',`<path class="hl" d="${cl}" stroke-width="13"/>`]);
+    [30,36,41,44,46,46,45,43,40,36].forEach((w,i)=>{const y=122+i*10;add('rippen',`<path class="l" stroke-width="3.4" d="M${X(6)} ${y}C${X(w*.6)} ${y-6} ${X(w)} ${y-2} ${X(w)} ${y+8}C${X(w)} ${y+15} ${X(w*.6)} ${y+15} ${X(i<7?7:15)} ${y+11}"/>`)});
+    add('oberarm',B(X(70),124,X(78),218,9));late.push(['oberarm',L(X(70),124,X(78),218,16)]);
+    add('speiche',B(X(85),231,X(93),305,5));late.push(['speiche',L(X(85),231,X(93),305,10.5)]);
+    add('elle',B(X(74),231,X(81),305,5));late.push(['elle',L(X(74),231,X(81),305,10.5)]);
+    const wx=87;
+    [[-7,-3],[-2.3,-4.2],[2.3,-4.2],[7,-3],[-6,3],[-2,3.6],[2,3.6],[6,3]].forEach(([a,b])=>add('handwurzel',C(X(wx+a),316+b,3.1)));
+    late.push(['handwurzel',C(X(wx),316,10,'')]);
+    late.push(['mittelhand',`<rect x="${Math.min(X(wx-12),X(wx+12))}" y="325" width="24" height="22"/>`]);
+    late.push(['finger',`<rect x="${Math.min(X(wx-15),X(wx+14))}" y="348" width="29" height="32"/>`]);
+    [[-5,-9,345,-12,367],[-1.7,-3,348,-5,375],[1.7,3,349,3,377],[5,8.5,346,11,371],[7,15,335,22,352]].forEach(([b,e,ey,t,ty],k)=>{
+      add('mittelhand',L(X(wx+b),323,X(wx+e),ey,3.2));
+      add('finger',L(X(wx+e+(t-e)*.12),n1(ey+(ty-ey)*.12),X(wx+t),ty,3,' stroke-dasharray="5 4.5"'));
+      if(k===4)late.push(['finger',L(X(wx+16),338,X(wx+22),352,9)]);
+    });
+    add('oberschenkel',B(X(36),364,X(24),468,10));late.push(['oberschenkel',L(X(36),364,X(24),468,18)]);
+    add('schienbein',B(X(21),491,X(20),578,8));late.push(['schienbein',L(X(21),491,X(20),578,11)]);
+    add('wadenbein',B(X(32.5),493,X(30.5),578,3.6));late.push(['wadenbein',L(X(32.5),493,X(30.5),578,9)]);
+    add('kniescheibe',C(X(24),479,7.5,'f o'));late.push(['kniescheibe',C(X(24),479,10,'')]);
+    const fx=24;
+    [[-5,-4],[1,-5.5],[7,-3],[-6,2.5],[0,1.5],[6.2,3],[-2,8]].forEach(([a,b])=>add('fusswurzel',C(X(fx+a),591+b,3.5)));
+    late.push(['fusswurzel',C(X(fx),592,10.5,'')]);
+    late.push(['mittelfuss',`<rect x="${Math.min(X(fx-13),X(fx+15))}" y="602" width="28" height="14"/>`]);
+    late.push(['zehen',`<rect x="${Math.min(X(fx-14),X(fx+17))}" y="616" width="31" height="19"/>`]);
+    for(let f=0;f<5;f++){
+      add('mittelfuss',L(X(fx+(f-2)*2.8),602,X(fx+(f-2)*5.2+2),615,3.2));
+      add('zehen',L(X(fx+(f-2)*5.5+2.3),619,X(fx+(f-2)*6.6+3),631,3,' stroke-dasharray="4 4.5"'));
+    }
+  }
+  H('becken','<path d="M150 322C140 317 122 311 108 317 97 323 99 344 109 356 117 365 128 367 134 363L138 373C140 381 146 385 150 385 154 385 160 381 162 373L166 363C172 367 183 365 191 356 201 344 203 323 192 317 178 311 160 317 150 322Z"/>');
+  H('wirbelsaeule','<rect x="140" y="104" width="20" height="216"/>');
+  H('brustbein','<rect x="141" y="117" width="18" height="64"/>');
+  H('schaedel','<ellipse cx="150" cy="56" rx="40" ry="50"/>');
+  late.forEach(([id,s])=>H(id,s));
+  const order=['schulterblatt','wirbelsaeule','rippen','brustbein','schluesselbein','schaedel','oberarm','speiche','elle','handwurzel','mittelhand','finger','becken','oberschenkel','schienbein','wadenbein','kniescheibe','fusswurzel','mittelfuss','zehen'];
+  let s=order.map(id=>`<g data-b="${id}"${o.hi===id?' class="hi"':o.bad===id?' class="bad"':''}>${g[id]}</g>`).join('');
+  if(o.hi){const [dx,y]=BONE[o.hi][4];s+=(dx?[150+dx,150-dx]:[150]).map(x=>`<circle class="ping" cx="${x}" cy="${y}" r="10"/>`).join('')}
+  return `<svg class="skel" viewBox="${o.vb||'0 0 300 640'}" role="img" aria-label="Skelett des Menschen">${s}${o.tap?hit:''}</svg>`;
+}
+const scanPair=id=>`<div class="scan"><div class="pane">${skel({hi:id})}</div><div class="pane">${skel({hi:id,vb:ZONE[BONE[id][3]]})}</div></div>`;
+
+/* ---------- Daten: Zahn ---------- */
+// [id, Name, Erklärung, Markerposition, Zielpunkt, Zeichen]
+const TOOTH=[
+['schmelz','Zahnschmelz','Äußerste, sehr harte Schicht der Zahnkrone. Er wird nicht nachgebildet.',[296,46],[208,74],'1'],
+['bein','Zahnbein','Knochenähnliches Material unter dem Schmelz. Es wird ein Leben lang nachgebildet.',[296,90],[197,118],'2'],
+['hoehle','Zahnhöhle','Hohlraum im Inneren des Zahns. Darin liegen Nerven und Blutgefäße.',[296,134],[170,130],'3'],
+['fleisch','Zahnfleisch','Es umschließt den Zahn im Bereich des Zahnhalses.',[296,178],[250,172],'4'],
+['zement','Zahnzement','Er bedeckt Zahnwurzel und Zahnhals. Er ist nicht so fest wie der Zahnschmelz.',[296,222],[209,232],'5'],
+['fasern','Haltefasern','Sie verankern den Zahn elastisch im Kieferknochen.',[296,262],[214,266],'6'],
+['nerven','Nerven und Blutgefäße','Sie versorgen den Zahn mit Nährstoffen.',[296,302],[192,300],'7'],
+['knochen','Kieferknochen','In ihm steckt die Zahnwurzel.',[296,346],[256,340],'8'],
+['krone','Zahnkrone','Der Teil des Zahns oberhalb des Zahnfleisches.',[24,97],[60,97],'A'],
+['hals','Zahnhals','Der Übergang zwischen Zahnkrone und Zahnwurzel.',[24,169],[60,169],'B'],
+['wurzel','Zahnwurzel','Der Teil des Zahns im Kieferknochen.',[24,268],[60,268],'C']
+];
+const TOO=Object.fromEntries(TOOTH.map(t=>[t[0],t]));
+const T_OUT='M100 150C85 110 90 55 120 45 135 40 148 55 160 55 172 55 185 40 200 45 230 55 235 110 220 150L212 175C212 230 205 300 196 345 193 352 186 352 184 344 180 300 176 250 160 220 144 250 140 300 136 344 134 352 127 352 124 345 115 300 108 230 108 175Z';
+function tooth(o={}){
+  const marks=TOOTH.map(([id,,,b,t,ch])=>{
+    const on=o.hi===id, show=!o.quiz||on;
+    return `<path class="ld" d="M${b[0]+(b[0]>160?-12:12)} ${b[1]}L${t[0]} ${t[1]}"/><circle cx="${t[0]}" cy="${t[1]}" r="2" fill="#e8f5ff"/>`+
+      `<g class="bd${on?' hi':o.seen&&o.seen.has(id)?' seen':''}" data-t="${id}"><circle cx="${b[0]}" cy="${b[1]}" r="18" style="fill:transparent;stroke:none"/><circle cx="${b[0]}" cy="${b[1]}" r="12"/><text x="${b[0]}" y="${b[1]}">${show?(o.quiz?'?':ch):''}</text>${on?`<circle class="ping" cx="${b[0]}" cy="${b[1]}" r="12"/>`:''}</g>`}).join('');
+  return `<svg class="tooth" viewBox="0 0 320 384" role="img" aria-label="Längsschnitt durch einen Backenzahn">
+  <defs><clipPath id="tc"><rect x="0" y="184" width="320" height="200"/></clipPath><pattern id="sp" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#cfa96a"/><circle cx="14" cy="13" r="2.4" fill="#cfa96a"/></pattern></defs>
+  <rect x="0" y="186" width="320" height="198" fill="#ecd3a0"/><rect x="0" y="186" width="320" height="198" fill="url(#sp)"/>
+  <path d="${T_OUT}" fill="none" stroke="#fbf0d8" stroke-width="14" clip-path="url(#tc)"/>
+  <path d="${T_OUT}" fill="none" stroke="#9a6a36" stroke-width="14" stroke-dasharray="1.6 4.6" clip-path="url(#tc)"/>
+  <path d="M0 170C45 162 80 168 101 147L109 180C109 190 108 196 106 200H0Z" fill="#ef8a9c"/><path d="M320 170C275 162 240 168 219 147L211 180C211 190 212 196 214 200H320Z" fill="#ef8a9c"/>
+  <path d="${T_OUT}" fill="#8fa9d4"/>
+  <path d="M114 150C104 115 108 75 123 66 134 60 148 72 160 72 172 72 186 60 197 66 212 75 216 115 206 150L206 176C206 230 199 300 192 340 191 344 189 344 188 340 185 300 181 245 160 210 139 245 135 300 132 340 131 344 129 344 128 340 121 300 114 230 114 176Z" fill="#f5e0a2"/>
+  <path d="M100 150C85 110 90 55 120 45 135 40 148 55 160 55 172 55 185 40 200 45 230 55 235 110 220 150L206 150C216 115 212 75 197 66 186 60 172 72 160 72 148 72 134 60 123 66 108 75 104 115 114 150Z" fill="#ffffff" stroke="#b9d8f2" stroke-width="1"/>
+  <path d="M136 150C130 125 136 100 146 102 153 103 155 112 160 112 165 112 167 103 174 102 184 100 190 125 184 150 182 160 180 168 177 172 168 166 152 166 143 172 140 168 138 160 136 150Z" fill="#e8604c"/>
+  <path d="M146 166C133 200 127 270 129.5 334M174 166C187 200 193 270 190.5 334" fill="none" stroke="#e8604c" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M150 124C149 146 147 158 145 166 132 200 126 270 128.6 334V384M170 124C171 146 173 158 175 166 188 200 194 270 191.4 334V384" fill="none" stroke="#2f5fd0" stroke-width="1.2"/>
+  <path d="M155 126C153 148 150 160 147.4 167 134.4 200 128.4 270 130.6 334V384M165 126C167 148 170 160 172.6 167 185.6 200 191.6 270 189.4 334V384" fill="none" stroke="#7a1414" stroke-width="1.2"/>
+  <path class="br" d="M70 44H60V148H70M70 152H60V186H70M70 190H60V348H70"/>
+  ${marks}</svg>`;
+}
+
+/* ---------- Daten: Gebisse ---------- */
+const GEB={
+raub:{n:'Raubtiergebiss',sub:'Fleischfresser',food:'Fleisch von Beutetieren',tiere:'Hund, Wolf, Katze, Luchs, Löwe',ch:28,up:'i5 i5 i5 g12 c11 g4 p8 p9 p9 r26 m12',lo:'i5 i5 i5 c10 g7 p8 p9 p9 r26 m11',
+ merk:['Die Schneidezähne schaben Fleisch vom Knochen.','Vier lange, dolchartige Eckzähne (Fangzähne) packen und töten die Beute.','Die Reißzähne sind die größten Backenzähne. Sie schneiden wie eine Schere.']},
+insekt:{n:'Insektenfressergebiss',sub:'Fleischfresser',food:'Insekten und andere Kleintiere',tiere:'Igel, Spitzmaus, Maulwurf, Fledermaus',ch:15,up:'q5 q5 q5 g7 c7 p6 p6 p7 p8 p8 p8 p8',lo:'q5 q5 q5 c7 g1 p6 p6 p7 p8 p8 p8 p8',
+ merk:['Sehr viele Zähne.','Alle Zähne sind spitz und ähnlich gebaut.','Damit werden harte Insektenpanzer aufgebrochen.']},
+pflanze:{n:'Pflanzenfressergebiss (Wiederkäuer)',sub:'Pflanzenfresser',food:'Gräser und Blätter',tiere:'Wiederkäuer: Rind, Reh. Nichtwiederkäuer: Pferd, Esel',ch:0,up:'h30 g34 m15 m15 m15 m15 m15 m15',lo:'i6 i6 i6 i6 g40 m15 m15 m15 m15 m15 m15',
+ merk:['Bei Wiederkäuern sitzt im Oberkiefer vorne eine Hornplatte statt Schneidezähnen.','Die Eckzähne sind verkümmert oder fehlen.','Eine lange Reihe breiter Mahlzähne mit Schmelzfalten zermahlt die Pflanzen.']},
+nager:{n:'Nagetiergebiss',sub:'Pflanzenfresser',food:'Hartes Pflanzenmaterial wie Nüsse und Samen',tiere:'Biber, Eichhörnchen, Maus. Hasenartige: Feldhase, Kaninchen',ch:0,up:'n10 g56 m13 m13 m13 m13',lo:'n10 g56 m13 m13 m13 m13',
+ merk:['Zwei Paar große Nagezähne, die ein Leben lang nachwachsen.','Harter Zahnschmelz nur an der Vorderseite. So bleiben sie immer scharf.','Eckzähne fehlen.','Hasenartige haben hinter den oberen Nagezähnen zwei kleine Stiftzähne.']},
+alles:{n:'Allesfressergebiss',sub:'Allesfresser',food:'Pflanzen und Fleisch',tiere:'Mensch, Schwein, Bär',ch:20,up:'I7 I7 I7 g10 c10 g4 p7 b15 b17 b17',lo:'I7 I7 I7 c9 g8 p7 b15 b17 b17',
+ merk:['Mischung aus Fleischfresser- und Pflanzenfressergebiss.','Dolchartige Eckzähne wie beim Fleischfresser.','Gut ausgebildete Schneidezähne und breite Backenzähne wie beim Pflanzenfresser.']}
+};
+function gebiss(k){
+  const G=GEB[k];let s='';
+  const row=(spec,base,d)=>{let x=42;const tk0=spec.split(' '),f=Math.min(1.5,150/tk0.reduce((a,t)=>a+ +t.slice(1),0));tk0.forEach(tk=>{const t=tk[0],w=+tk.slice(1)*f,y=h=>n1(base+d*h),P=(c,pts)=>`<polygon class="${c}" points="${pts.map(p=>n1(p[0])+','+p[1]).join(' ')}"/>`,R=(c,h,rx)=>`<rect class="${c}" x="${n1(x)}" y="${d>0?base:base-h}" width="${n1(w-1)}" height="${h}" rx="${rx}"/>`;
+    if(t==='i')s+=R('ti',11,2.5);else if(t==='I')s+=R('ti',13,3);
+    else if(t==='q')s+=P('ti',[[x,base],[x+w-.6,base],[x+w/2,y(11)]]);
+    else if(t==='c')s+=P('tc',[[x,base],[x+w,base],[x+w*.45,y(G.ch)]]);
+    else if(t==='p')s+=P('tb',[[x,base],[x+w-.6,base],[x+w/2,y(12)]]);
+    else if(t==='r')s+=P('tr',[[x,base],[x+w,base],[x+w*.88,y(9)],[x+w*.64,y(17)],[x+w*.46,y(8)],[x+w*.25,y(15)],[x+w*.07,y(7)]]);
+    else if(t==='m')s+=P('tb',[[x,base],[x+w-1,base],[x+w-1,y(9)],[x+w*.72,y(11.5)],[x+w*.48,y(8.5)],[x+w*.24,y(11.5)],[x,y(9)]]);
+    else if(t==='b')s+=R('tb',13,4.5);
+    else if(t==='h')s+=`<rect class="th" x="${x}" y="${base-1}" width="${n1(w)}" height="8" rx="4"/>`;
+    else if(t==='n')s+=d>0?`<path class="tn" d="M${x+14} ${base-2}C${x+2} ${base-2} ${x-3} ${base+10} ${x+1} ${base+23}"/>`:`<path class="tn" d="M${x+17} ${base+3}C${x+7} ${base+3} ${x+2} ${base-4} ${x+4} ${base-13}"/>`;
+    x+=w});};
+  row(G.up,94,1);row(G.lo,131,-1);
+  return `<svg class="geb" viewBox="0 0 300 170" role="img" aria-label="Schema eines Gebisses"><path class="sk" d="M30 78C30 60 60 50 110 44 140 22 200 14 240 30 272 44 280 76 262 96 250 106 232 104 222 98L200 96C170 96 60 96 36 92 32 90 30 84 30 78Z"/><ellipse class="ey" cx="176" cy="62" rx="16" ry="13"/><path class="sk" d="M40 129C80 134 150 134 196 129 214 125 226 110 232 97L247 101C245 127 224 147 196 151 150 157 80 153 44 143 38 139 38 131 40 129Z"/>${s}</svg>`;
+}
+
+/* ---------- Daten: Fragen ---------- */
+// [id, Thema, Frage, [richtig, falsch, falsch, falsch], Erklärung]
+const MC=[
+['w1','wirbel','Welches Merkmal haben alle Wirbeltiere?',['Ein Innenskelett mit Wirbelsäule','Federn','Ein Fell','Kiemen'],'Die Wirbelsäule gibt der Gruppe ihren Namen.'],
+['w2','wirbel','Was verläuft im Inneren der Wirbelsäule?',['Das Rückenmark','Die Speiseröhre','Die Luftröhre','Der Darm'],'Das Rückenmark ist die wichtigste Nervenbahn zwischen Gehirn und Körper.'],
+['w3','wirbel','Welche Aufgabe hat der Schädel?',['Er schützt das Gehirn und trägt die Kiefer','Er pumpt das Blut','Er speichert die Nahrung','Er filtert das Blut'],'Am Kopf sitzen außerdem die meisten Sinnesorgane.'],
+['w4','wirbel','Womit atmen Fische?',['Mit Kiemen','Mit Lungen','Mit den Schuppen','Mit dem Magen'],'Kiemen nehmen den Sauerstoff aus dem Wasser auf.'],
+['w5','wirbel','Was machen die Nieren?',['Sie holen Giftstoffe aus dem Blut','Sie verdauen die Nahrung','Sie pumpen das Blut','Sie nehmen Sauerstoff auf'],'Die Giftstoffe werden mit dem Harn ausgeschieden. Der Harn sammelt sich in der Harnblase.'],
+['w6','wirbel','Wo wird der größte Teil der Nahrung verdaut?',['Im Darm','Im Magen','In der Niere','In der Lunge'],'Der Magen speichert vor allem die zerkaute Nahrung. Im Darm gehen die Nährstoffe ins Blut.'],
+['w7','wirbel','Womit ist die Haut der Vögel bedeckt?',['Mit Federn','Mit Schuppen','Mit Schleim','Mit Haaren'],'Fische und Reptilien haben Schuppen, Säugetiere Haare.'],
+['w8','wirbel','Welche Hautbedeckung haben Säugetiere?',['Haare (Fell)','Federn','Schuppen','Schleim'],'Das Fell beim Hund und das Haarkleid beim Menschen gehören dazu.'],
+['w9','wirbel','Was bringt das Blut zu den Organen?',['Nährstoffe und Sauerstoff','Harn','Schleim','Knochen'],'Das Herz pumpt das Blut durch die Blutgefäße im ganzen Körper.'],
+['w10','wirbel','Aus welchen Teilen besteht der Körper fast aller Wirbeltiere?',['Kopf, Rumpf, vier Gliedmaßen und Schwanz','Kopf, Brust und Hinterleib','Schale und Weichkörper','Kopf und viele gleiche Ringe'],'Das siehst du gut am Luchs.'],
+['w11','wirbel','Zu welcher Klasse gehören Frosch und Salamander?',['Amphibien','Reptilien','Knochenfische','Säugetiere'],'Auch die Kaulquappe ist ein Amphibium.'],
+['w12','wirbel','Kreuzotter und Schildkröte sind …',['Reptilien','Amphibien','Vögel','Knorpelfische'],'Reptilien haben eine Haut mit Schuppen.'],
+['w13','wirbel','Hai und Rochen sind …',['Knorpelfische','Knochenfische','Säugetiere','Amphibien'],'Ihr Skelett besteht aus Knorpel.'],
+['w14','wirbel','Hecht und Karpfen sind …',['Knochenfische','Knorpelfische','Amphibien','Reptilien'],'Auch die Forelle ist ein Knochenfisch.'],
+['w15','wirbel','Zu welcher Klasse gehört der Wal?',['Säugetiere','Knochenfische','Knorpelfische','Amphibien'],'Wale atmen mit Lungen und säugen ihre Jungen. Ihre Vorfahren lebten an Land.'],
+['w16','wirbel','Die Fledermaus gehört zu den …',['Säugetieren','Vögeln','Reptilien','Amphibien'],'Sie hat ein Fell und säugt ihre Jungen.'],
+['w17','wirbel','Warum zählen Vögel zu den Vierfüßern?',['Zwei Flügel und zwei Beine sind vier Gliedmaßen','Weil sie vier Beine haben','Weil sie vier Zehen haben','Weil sie am Boden laufen'],'Vierfüßer heißt: vier Gliedmaßen.'],
+['w18','wirbel','Welche Klassen gehören zu den Vierfüßern (Landwirbeltieren)?',['Amphibien, Reptilien, Vögel und Säugetiere','Nur die Säugetiere','Fische und Amphibien','Knorpelfische und Knochenfische'],'Fische gehören nicht dazu.'],
+['w19','wirbel','Woran erkennst du, dass zwei Tierarten nahe verwandt sind?',['Viele auffällige Merkmale stimmen überein','Sie haben die gleiche Farbe','Sie leben am gleichen Ort','Sie sind gleich groß'],'Verwandte Tiere stammen von gemeinsamen Vorfahren ab.'],
+['w20','wirbel','Welches Tier ist kein Wirbeltier?',['Regenwurm','Forelle','Frosch','Amsel'],'Der Regenwurm hat keine Wirbelsäule. Er ist ein wirbelloses Tier.'],
+['w21','wirbel','Womit ernähren Säugetiere ihre Jungen zuerst?',['Mit Muttermilch','Mit Insekten','Mit Gras','Mit Fischen'],'Davon kommt der Name Säugetier.'],
+['w22','wirbel','Wie viele Klassen der Wirbeltiere nennt dein Buch?',['6','4','5','8'],'Knorpelfische, Knochenfische, Amphibien, Reptilien, Vögel und Säugetiere.'],
+['s1','skelett','Wie viele Knochen hat das menschliche Skelett ungefähr?',['Etwas mehr als 200','Etwa 50','Etwa 100','Über 1000'],'Allein eine Hand hat schon 27 Knochen.'],
+['s2','skelett','Welche drei Aufgaben hat das Skelett?',['Stützen, schützen und Bewegung ermöglichen','Verdauen, atmen und denken','Wärmen, kühlen und filtern','Sehen, hören und riechen'],'Für die Bewegung arbeitet es mit den Muskeln zusammen.'],
+['s3','skelett','Welcher ist der einzige bewegliche Knochen des Schädels?',['Der Unterkiefer','Der Oberkiefer','Das Stirnbein','Das Nasenbein'],'Die anderen Schädelknochen sind durch Nähte fest verwachsen.'],
+['s4','skelett','Welche Knochen bilden den Brustkorb?',['Rippen und Brustbein','Schulterblatt und Schlüsselbein','Elle und Speiche','Becken und Wirbelsäule'],'Der Brustkorb schützt Herz und Lunge.'],
+['s5','skelett','Was schützt der Brustkorb?',['Herz und Lunge','Das Gehirn','Magen und Darm','Die Nieren'],'Das Gehirn wird vom Schädel geschützt.'],
+['s6','skelett','Welche Knochen bilden den Schultergürtel?',['Schulterblatt und Schlüsselbein','Rippen und Brustbein','Elle und Speiche','Oberarmknochen und Elle'],'Der Schultergürtel verbindet die Arme mit dem Rumpf.'],
+['s7','skelett','Was verbindet die Beine mit dem Rumpf?',['Das Becken','Der Schultergürtel','Das Brustbein','Die Kniescheibe'],'Bei den Armen macht das der Schultergürtel.'],
+['s8','skelett','Welche zwei Knochen liegen im Unterarm?',['Elle und Speiche','Schienbein und Wadenbein','Schulterblatt und Schlüsselbein','Handwurzel und Mittelhand'],'Die Speiche liegt auf der Daumenseite.'],
+['s9','skelett','Welche zwei Knochen liegen im Unterschenkel?',['Schienbein und Wadenbein','Elle und Speiche','Kniescheibe und Becken','Fußwurzel und Mittelfuß'],'Das Schienbein ist der dickere der beiden.'],
+['s10','skelett','Wo liegt die Kniescheibe?',['Vorne am Knie','Hinten am Knie','Am Ellbogen','An der Ferse'],'Du kannst sie an deinem eigenen Knie ertasten.'],
+['s11','skelett','Aus wie vielen Knochen besteht eine Hand?',['27','14','20','26'],'8 Handwurzelknochen, 5 Mittelhandknochen und 14 Fingerknochen.'],
+['s12','skelett','Aus wie vielen Knochen besteht ein Fuß?',['26','27','14','30'],'7 Fußwurzelknochen, 5 Mittelfußknochen und 14 Zehenknochen.'],
+['s13','skelett','Zu welcher Knochenform gehört der Oberschenkelknochen?',['Lange Knochen (Röhrenknochen)','Flache Knochen (Plattenknochen)','Kurze Knochen','Er ist ein Knorpel'],'Auch der Oberarmknochen ist ein Röhrenknochen.'],
+['s14','skelett','Welcher Knochen ist ein flacher Knochen (Plattenknochen)?',['Das Schulterblatt','Der Oberarmknochen','Ein Fingerknochen','Das Schienbein'],'Auch die Schädelknochen sind flache Knochen.'],
+['s15','skelett','Welcher Knochen im Bein entspricht dem Oberarmknochen?',['Der Oberschenkelknochen','Das Schienbein','Das Wadenbein','Die Kniescheibe'],'Arm und Bein sind ähnlich aufgebaut.'],
+['s16','skelett','Warum kann sich der Brustkorb beim Atmen vergrößern?',['Die Rippen sind über Knorpel mit dem Brustbein verbunden','Die Rippen sind aus Gummi','Das Brustbein hat ein Gelenk in der Mitte','Die Wirbelsäule wird länger'],'Knorpel ist biegsam.'],
+['s17','skelett','Welcher Teil des Skeletts trägt den Schädel?',['Die Wirbelsäule','Das Brustbein','Das Schlüsselbein','Das Schulterblatt'],'Sie ist die wichtigste Stütze des Körpers.'],
+['s18','skelett','Wie viele Fingerknochen hat eine Hand?',['14','5','10','8'],'Ein Fuß hat ebenfalls 14 Zehenknochen.'],
+['z1','zahn','Welche drei Zahntypen haben Säugetiere?',['Schneidezähne, Eckzähne und Backenzähne','Fangzähne, Stiftzähne und Hornzähne','Milchzähne, Nagezähne und Mahlzähne','Vorderzähne, Mittelzähne und Hinterzähne'],'Jeder Typ hat eine eigene Aufgabe.'],
+['z2','zahn','Wozu dienen die Schneidezähne?',['Zum Abbeißen und Abschaben','Zum Festhalten der Beute','Zum Zermahlen','Zum Aufknacken von Panzern'],'Sie haben schmale, scharfe Kanten.'],
+['z3','zahn','Wozu dienen die Eckzähne?',['Zum Fassen und Festhalten','Zum Zermahlen','Zum Abschaben','Zum Wiederkäuen'],'Bei Raubtieren heißen sie auch Fangzähne.'],
+['z4','zahn','Wie viele Zahntypen haben Reptilien?',['Nur einen: kegelförmige Fangzähne','Zwei','Drei','Gar keine Zähne'],'Säugetiere haben drei Zahntypen.'],
+['z5','zahn','Welche Schicht ist die äußerste und härteste der Zahnkrone?',['Der Zahnschmelz','Das Zahnbein','Der Zahnzement','Das Zahnfleisch'],'Zahnschmelz wird nicht nachgebildet.'],
+['z6','zahn','Welche Zahnschicht wird ein Leben lang nachgebildet?',['Das Zahnbein','Der Zahnschmelz','Die Zahnkrone','Die Hornplatte'],'Das Zahnbein ist ein knochenähnliches Material.'],
+['z7','zahn','Was liegt in der Zahnhöhle?',['Nerven und Blutgefäße','Zahnschmelz','Haltefasern','Speisereste'],'Sie versorgen den Zahn mit Nährstoffen.'],
+['z8','zahn','Wie heißt der Teil des Zahns, der im Kieferknochen steckt?',['Zahnwurzel','Zahnkrone','Zahnhals','Zahnschmelz'],'Von oben nach unten: Krone, Hals, Wurzel.'],
+['z9','zahn','Wie heißt der Teil des Zahns oberhalb des Zahnfleisches?',['Zahnkrone','Zahnwurzel','Zahnhals','Zahnhöhle'],'Die Krone ist von Zahnschmelz überzogen.'],
+['z10','zahn','Welche Schicht bedeckt die Zahnwurzel außen?',['Der Zahnzement','Der Zahnschmelz','Das Zahnfleisch','Die Zahnhöhle'],'Zahnzement ist nicht so fest wie Zahnschmelz.'],
+['z11','zahn','Wodurch ist der Zahn elastisch im Kieferknochen verankert?',['Durch Haltefasern','Durch den Zahnschmelz','Durch die Nerven','Durch das Zahnbein'],'Beim Beißen kann sich der Zahn ein klein wenig bewegen.'],
+['z12','zahn','Wie ist die Zahnkrone von außen nach innen aufgebaut?',['Zahnschmelz, Zahnbein, Zahnhöhle','Zahnbein, Zahnschmelz, Zahnhöhle','Zahnhöhle, Zahnbein, Zahnschmelz','Zahnzement, Zahnfleisch, Zahnhöhle'],'Alle Säugetierzähne sind so aufgebaut.'],
+['z13','zahn','Was sind Reißzähne?',['Besonders große, scharfe Backenzähne der Raubtiere','Die Eckzähne der Pflanzenfresser','Die Schneidezähne der Nagetiere','Die Milchzähne der Katze'],'Sie wirken wie Scheren und zerteilen Fleisch.'],
+['z14','zahn','Welches Gebiss hat ein Hund?',['Raubtiergebiss','Nagetiergebiss','Pflanzenfressergebiss','Insektenfressergebiss'],'Erkennbar an den Fangzähnen und Reißzähnen.'],
+['z15','zahn','Was haben Rinder im Oberkiefer statt Schneidezähnen?',['Eine Hornplatte','Fangzähne','Nagezähne','Reißzähne'],'Das gilt für alle Wiederkäuer.'],
+['z16','zahn','Woran erkennst du ein Nagetiergebiss?',['An zwei Paar großen Nagezähnen, die immer nachwachsen','An vier dolchartigen Eckzähnen','An der Hornplatte im Oberkiefer','An vielen gleichen spitzen Zähnen'],'Beispiele sind Biber, Eichhörnchen und Maus.'],
+['z17','zahn','Warum bleiben Nagezähne immer scharf?',['Nur die Vorderseite hat harten Schmelz, sie nutzen sich ungleichmäßig ab','Sie werden jede Nacht ausgetauscht','Sie bestehen aus Horn','Nagetiere fressen nur weiche Nahrung'],'Die weichere Rückseite wird schneller abgeschliffen.'],
+['z18','zahn','Welches Tier hat ein Allesfressergebiss?',['Bär','Rind','Luchs','Biber'],'Auch Mensch und Schwein sind Allesfresser.'],
+['z19','zahn','Welches Tier hat ein Insektenfressergebiss?',['Igel','Pferd','Hund','Eichhörnchen'],'Auch Spitzmaus, Maulwurf und Fledermaus gehören dazu.'],
+['z20','zahn','Womit zermahlen Pflanzenfresser ihre Nahrung?',['Mit breiten Mahlzähnen mit Schmelzfalten','Mit den Eckzähnen','Mit Reißzähnen','Mit der Hornplatte'],'Pflanzen sind schwer verdaulich und müssen gründlich gekaut werden.'],
+['z21','zahn','Welcher Zahntyp fehlt im Nagetiergebiss?',['Die Eckzähne','Die Schneidezähne','Die Backenzähne','Keiner'],'Zwischen Nagezähnen und Backenzähnen ist eine Lücke.'],
+['z22','zahn','Wie viele dolchartige Eckzähne hat ein Raubtiergebiss?',['4','2','6','8'],'Je zwei im Oberkiefer und im Unterkiefer.'],
+['z23','zahn','Welches Gebiss folgt bei den meisten Säugetieren auf das Milchgebiss?',['Das Dauergebiss','Das Nagegebiss','Ein zweites Milchgebiss','Gar keines'],'Das ist auch beim Menschen so.'],
+['z24','zahn','Wie oft solltest du deine Zähne mindestens putzen?',['Zweimal täglich','Einmal pro Woche','Nur nach Süßigkeiten','Alle zwei Tage'],'Besonders wichtig ist das Putzen vor dem Schlafen.'],
+['z25','zahn','Wie entsteht Karies?',['Bakterien machen aus Zucker Säure, die den Zahnschmelz angreift','Zähne werden vom Kauen zu heiß','Der Zahnschmelz wächst zu schnell','Durch zu viel Wasser trinken'],'Zahnschmelz wächst nicht nach.'],
+['z26','zahn','Was hält deine Zähne gesund?',['Gründlich putzen, wenig Zucker und regelmäßige Kontrolle','Viele süße Getränke','Nur weiche Nahrung essen','Zähne nur mit Wasser spülen'],'Zahnpasta mit Fluorid stärkt zusätzlich den Zahnschmelz.'],
+['z27','zahn','Welches Tier ist ein Wiederkäuer?',['Rind','Pferd','Esel','Schwein'],'Pferd und Esel sind Pflanzenfresser, aber keine Wiederkäuer.'],
+['z28','zahn','Was haben Hasenartige hinter den oberen Nagezähnen?',['Zwei kleine Stiftzähne','Eine Hornplatte','Zwei Fangzähne','Reißzähne'],'Feldhase und Kaninchen sind Hasenartige.']
+];
+const MCI=Object.fromEntries(MC.map(m=>[m[0],m]));
+// [id, Tiere, Index des Außenseiters, Begründung]
+const ODD=[
+['odd:1',['Luchs','Bär','Hund','Rind'],3,'Luchs, Bär und Hund sind Raubtiere mit dolchartigen Eckzähnen. Das Rind ist ein Pflanzenfresser und Wiederkäuer.'],
+['odd:2',['Amsel','Fledermaus','Storch','Seeadler'],1,'Die Fledermaus ist ein Säugetier: Sie hat Fell und säugt ihre Jungen. Die anderen drei sind Vögel mit Federn.'],
+['odd:3',['Elefant','Fledermaus','Krokodil','Löwe'],2,'Das Krokodil ist ein Reptil mit Schuppen. Die anderen drei sind Säugetiere.'],
+['odd:4',['Muschel','Regenwurm','Schmetterling','Schlange'],3,'Die Schlange ist ein Wirbeltier mit Wirbelsäule. Die anderen drei sind wirbellose Tiere.'],
+['odd:5',['Hai','Forelle','Rochen','Wal'],3,'Der Wal ist ein Säugetier und atmet mit Lungen. Die anderen drei sind Fische und atmen mit Kiemen.'],
+['odd:6',['Hecht','Amsel','Fledermaus','Kaulquappe'],0,'Der Hecht ist ein Knochenfisch. Amsel (Vogel), Fledermaus (Säugetier) und Kaulquappe (Amphibium) gehören zu den Vierfüßern.'],
+['odd:7',['Frosch','Salamander','Kreuzotter','Kaulquappe'],2,'Die Kreuzotter ist ein Reptil. Die anderen drei sind Amphibien.'],
+['odd:8',['Karpfen','Forelle','Hecht','Rochen'],3,'Der Rochen ist ein Knorpelfisch. Die anderen drei sind Knochenfische.'],
+['odd:9',['Gepard','Eichhörnchen','Elefant','Schildkröte'],3,'Die Schildkröte ist ein Reptil. Die anderen drei sind Säugetiere mit Haaren.']
+];
+const ODDI=Object.fromEntries(ODD.map(o=>[o[0],o]));
+// Karteikarten und Elternfragen [id, Thema, Frage, [Lösungspunkte]]
+const CARDS=[
+['k1','wirbel','Nenne die 7 gemeinsamen Kennzeichen der Wirbeltiere.',['Schädel mit Gehirn, Sinnesorganen und Kiefern','Haut mit Schleim, Schuppen, Federn oder Haaren','Innenskelett mit Wirbelsäule','Herz und Blutgefäße','Lunge oder Kiemen','Magen und Darm','Nieren und Harnblase']],
+['k2','wirbel','Nenne die 6 Klassen der Wirbeltiere.',['Knorpelfische','Knochenfische','Amphibien','Reptilien','Vögel','Säugetiere']],
+['k3','wirbel','Welche Klassen sind Vierfüßer? Warum gehören Vögel dazu?',['Amphibien, Reptilien, Vögel und Säugetiere','Vögel haben zwei Flügel und zwei Beine, also vier Gliedmaßen']],
+['k4','wirbel','Woran erkennst du ein Säugetier?',['Haare (Fell)','Die Jungen werden lebend geboren','Die Jungen werden mit Muttermilch gesäugt','Atmung mit Lungen','Drei Zahntypen']],
+['k5','wirbel','Was ist das Rückenmark und wo liegt es?',['Die wichtigste Nervenbahn zwischen Gehirn und Körper','Es liegt im Inneren der Wirbelsäule']],
+['k6','wirbel','Wann sind zwei Tierarten nahe verwandt?',['Wenn viele auffällige Merkmale übereinstimmen','Sie stammen von gemeinsamen Vorfahren ab']],
+['k7','wirbel','Warum ist der Wal kein Fisch?',['Er atmet mit Lungen','Er säugt seine Jungen','Er ist ein Säugetier, seine Vorfahren lebten an Land']],
+['k8','skelett','Welche drei Aufgaben hat das Skelett?',['Stützen: Halt und Gestalt geben','Schützen: innere Organe wie Gehirn, Herz und Lunge','Bewegen: zusammen mit den Muskeln']],
+['k9','skelett','Welche Knochen bilden den Brustkorb und was schützt er?',['Rippen und Brustbein','Er schützt Herz und Lunge']],
+['k10','skelett','Was ist der Schultergürtel?',['Schulterblatt und Schlüsselbein','Er verbindet die Arme mit dem Rumpf']],
+['k11','skelett','Nenne die Knochen des Arms von der Schulter bis zu den Fingerspitzen.',['Oberarmknochen','Elle und Speiche','Handwurzelknochen','Mittelhandknochen','Fingerknochen']],
+['k12','skelett','Nenne die Knochen des Beins von der Hüfte bis zu den Zehen.',['Oberschenkelknochen','Kniescheibe','Schienbein und Wadenbein','Fußwurzelknochen','Mittelfußknochen','Zehenknochen']],
+['k13','skelett','Wie viele Knochen haben Hand und Fuß?',['Hand: 8 + 5 + 14 = 27 Knochen','Fuß: 7 + 5 + 14 = 26 Knochen']],
+['k14','skelett','Nenne die drei Knochenformen mit je einem Beispiel.',['Lange Knochen (Röhrenknochen): Oberschenkelknochen','Flache Knochen (Plattenknochen): Schulterblatt','Kurze Knochen: Fingerknochen']],
+['k15','zahn','Nenne die drei Zahntypen der Säugetiere und ihre Aufgaben.',['Schneidezähne: abbeißen und abschaben','Eckzähne: fassen und festhalten','Backenzähne: kauen, zerreißen oder aufknacken']],
+['k16','zahn','Wie ist ein Zahn von oben nach unten gegliedert?',['Zahnkrone: über dem Zahnfleisch','Zahnhals: Übergang','Zahnwurzel: im Kieferknochen']],
+['k17','zahn','Wie ist ein Zahn von außen nach innen aufgebaut?',['Zahnschmelz','Zahnbein','Zahnhöhle mit Nerven und Blutgefäßen','Die Wurzel ist außen von Zahnzement bedeckt']],
+['k18','zahn','Was ist der Unterschied zwischen Zahnschmelz und Zahnbein?',['Zahnschmelz: äußerste, sehr harte Schicht, wird nicht nachgebildet','Zahnbein: knochenähnlich, wird lebenslang nachgebildet']],
+['k19','zahn','Beschreibe das Raubtiergebiss und nenne Beispiele.',['Schneidezähne zum Abschaben','Vier dolchartige Eckzähne (Fangzähne)','Reißzähne, die wie Scheren wirken','Beispiele: Hund, Wolf, Katze, Luchs, Löwe']],
+['k20','zahn','Beschreibe das Gebiss eines Rindes.',['Hornplatte statt oberer Schneidezähne','Eckzähne verkümmert oder fehlend','Breite Mahlzähne mit Schmelzfalten','Nahrung: Gräser und Blätter']],
+['k21','zahn','Beschreibe das Nagetiergebiss.',['Zwei Paar große Nagezähne, die immer nachwachsen','Harter Schmelz nur an der Vorderseite','Eckzähne fehlen','Beispiele: Biber, Eichhörnchen, Maus']],
+['k22','zahn','Beschreibe das Insektenfressergebiss.',['Viele spitze, ähnlich gebaute Zähne','Sie brechen harte Insektenpanzer auf','Beispiele: Igel, Spitzmaus, Maulwurf, Fledermaus']],
+['k23','zahn','Was ist besonders am Allesfressergebiss?',['Mischung aus Fleischfresser- und Pflanzenfressergebiss','Dolchartige Eckzähne und breite Backenzähne','Beispiele: Mensch, Schwein, Bär']],
+['k24','zahn','Wie hältst du deine Zähne gesund?',['Mindestens zweimal täglich gründlich putzen','Zahnzwischenräume reinigen','Wenig Zucker','Zahnpasta mit Fluorid','Regelmäßig zur Kontrolle']]
+];
+
+/* ---------- Tipp-Modus: Listen und Wortprüfung ---------- */
+// items: [Anzeige, [Stichwörter in Kleinbuchstaben, ä=ae, ö=oe, ü=ue, ß=ss]]
+const LISTS={
+kenn:{t:'wirbel',q:'Nenne die 7 gemeinsamen Kennzeichen der Wirbeltiere.',items:[
+ ['Schädel mit Gehirn, Sinnesorganen und Kiefern',['schaedel','gehirn','kiefer','sinnesorgane','kopf']],
+ ['Haut mit Schleim, Schuppen, Federn oder Haaren',['haut','schuppen','federn','haare','schleim','fell']],
+ ['Innenskelett mit Wirbelsäule',['innenskelett','wirbelsaeule','skelett','knochen']],
+ ['Herz und Blutgefäße',['herz','blutgefaesse','blut','adern']],
+ ['Lunge oder Kiemen',['lunge','lungen','kiemen']],
+ ['Magen und Darm',['magen','darm']],
+ ['Nieren und Harnblase',['nieren','niere','harnblase','blase']]]},
+klassen:{t:'wirbel',q:'Nenne die 6 Klassen der Wirbeltiere.',items:[
+ ['Knorpelfische',['knorpelfische','knorpelfisch']],['Knochenfische',['knochenfische','knochenfisch']],
+ ['Amphibien',['amphibien','amphibie','lurche']],['Reptilien',['reptilien','reptil','kriechtiere']],
+ ['Vögel',['voegel','vogel']],['Säugetiere',['saeugetiere','saeugetier','saeuger']]]},
+aufgaben:{t:'skelett',q:'Nenne die 3 Aufgaben des Skeletts.',items:[
+ ['Stützen: Halt und Gestalt geben',['stuetzen','stuetzt','stuetze','halt','gestalt','form','festigkeit']],
+ ['Schützen: innere Organe schützen',['schuetzen','schuetzt','schutz']],
+ ['Bewegen: mit den Muskeln Bewegung ermöglichen',['bewegen','bewegung','bewegungen','beweglich']]]},
+zahntypen:{t:'zahn',q:'Nenne die 3 Zahntypen der Säugetiere.',items:[
+ ['Schneidezähne',['schneidezaehne','schneidezahn']],['Eckzähne',['eckzaehne','eckzahn']],['Backenzähne',['backenzaehne','backenzahn','mahlzaehne']]]}
+};
+const norm=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,'');
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
+const near=(n,k)=>k.length>=5&&lev(n,k)<=(k.length>6?2:1);
+// 2 = genau richtig, 1 = richtig mit Tippfehler, 0 = falsch
+function typed(input,acc){const n=norm(input);if(!n)return -1;if(acc.includes(n))return 2;return acc.some(k=>near(n,k))?1:0}
+function accepts(name){const n=norm(name),a=[n];
+  if(n.endsWith('knochen')&&n.length>10)a.push(n.slice(0,-7));
+  if(n.startsWith('zahn')&&n.length>8)a.push(n.slice(4));
+  if(n==='rippen')a.push('rippe');
+  if(n==='nervenundblutgefaesse')a.push('nerven','blutgefaesse','nervenblutgefaesse','blutgefaesseundnerven');
+  return a}
+function listMatch(q,input){const n=norm(input);if(!n)return -2;
+  let i=q.items.findIndex(it=>it[1].some(k=>n===k||(k.length>=4&&n.includes(k))));
+  if(i<0)i=q.items.findIndex(it=>it[1].some(k=>near(n,k)));
+  return i}
+
+/* ---------- Aufgaben bauen ---------- */
+const GK=Object.keys(GEB);
+const POOL={
+ wirbel:[...MC.filter(m=>m[1]==='wirbel').map(m=>m[0]),...ODD.map(o=>o[0]),'list:kenn','list:klassen'],
+ skelett:[...MC.filter(m=>m[1]==='skelett').map(m=>m[0]),...BONES.map(b=>'bone:'+b[0]),'list:aufgaben'],
+ zahn:[...MC.filter(m=>m[1]==='zahn').map(m=>m[0]),...TOOTH.map(t=>'tooth:'+t[0]),...GK.map(k=>'geb:'+k),...GK.map(k=>'food:'+k),'list:zahntypen']
+};
+const ALL=[...POOL.wirbel,...POOL.skelett,...POOL.zahn];
+const mastery=t=>POOL[t].filter(id=>S.r[id]===1).length/POOL[t].length;
+const done=ids=>ids.filter(id=>S.r[id]===1).length;
+const weakFirst=ids=>[...sh(ids.filter(id=>S.r[id]===0)),...sh(ids.filter(id=>S.r[id]===undefined)),...sh(ids.filter(id=>S.r[id]===1))];
+const pick=(ids,n)=>sh(weakFirst(ids).slice(0,n));
+function make(id,o={}){const q=make0(id,o);q.src=id;q.opt=o;return q}
+function make0(id,o){
+  const p=id.split(':'),k=p[0],v=p[1];
+  if(k==='type'){const b=make0(v+':'+p[2],{}),name=v==='bone'?BONE[p[2]][1]:TOO[p[2]][1];
+    return {id:b.id,type:'type',q:v==='bone'?'Wie heißt der orange Knochen? Schreib den Namen.':'Wie heißt der markierte Teil des Zahns? Schreib den Namen.',vis:b.vis,accept:accepts(name),right:name,ex:b.ex}}
+  if(k==='list'){const L=LISTS[v];return {id,type:'list',q:L.q,items:L.items,right:L.items.map(i=>i[0]).join(' · '),ex:''}}
+  if(k==='bone'){const b=BONE[v];let op;
+    if(o.pro)op=BONES.map(x=>x[1]).sort((a,c)=>a.localeCompare(c,'de'));
+    else{const s=sh(BONES.filter(x=>x[0]!==v&&x[0]!==PAIR[v]).map(x=>x[1])).slice(0,PAIR[v]?2:3);if(PAIR[v])s.push(BONE[PAIR[v]][1]);op=sh([b[1],...s])}
+    return {id,q:'Welcher Knochen leuchtet orange?',vis:()=>scanPair(v),o:op,a:op.indexOf(b[1]),ex:b[2],grid:o.pro}}
+  if(k==='tap')return {id:'bone:'+v,tap:v,q:'Tippe auf: '+BONE[v][1],ex:BONE[v][2]};
+  if(k==='tooth'){const t=TOO[v],op=sh([t[1],...sh(TOOTH.filter(x=>x[0]!==v).map(x=>x[1])).slice(0,3)]);
+    return {id,q:'Welcher Teil des Zahns ist markiert?',vis:()=>tooth({hi:v,quiz:true}),o:op,a:op.indexOf(t[1]),ex:t[2]}}
+  if(k==='geb'){const G=GEB[v],op=sh(GK.map(x=>GEB[x].n));
+    return {id,q:'Welcher Gebisstyp ist das?',vis:()=>gebiss(v),o:op,a:op.indexOf(G.n),ex:G.merk[1]+' Beispiele: '+G.tiere+'.'}}
+  if(k==='food'){const G=GEB[v],op=sh(GK.map(x=>GEB[x].food));
+    return {id,q:'Was frisst ein Tier mit diesem Gebiss vor allem?',vis:()=>gebiss(v),o:op,a:op.indexOf(G.food),ex:G.n+'. '+G.merk[0]}}
+  if(k==='odd'){const [,an,ci,ex]=ODDI[id],op=sh(an);
+    return {id,q:'Welches Tier passt am wenigsten zu den anderen?',o:op,a:op.indexOf(an[ci]),ex}}
+  const m=MCI[id],op=sh(m[3]);
+  return {id,q:m[2],o:op,a:op.indexOf(m[3][0]),ex:m[4]};
+}
+const label=id=>{const p=id.split(':');return p[0]==='bone'?'Knochen: '+BONE[p[1]][1]:p[0]==='tooth'?'Zahnteil: '+TOO[p[1]][1]:p[0]==='geb'?'Gebiss erkennen: '+GEB[p[1]].n:p[0]==='food'?'Nahrung zum '+GEB[p[1]].n:p[0]==='odd'?'Außenseiter: '+ODDI[id][1].join(', '):p[0]==='list'?LISTS[p[1]].q:MCI[id][2]};
+
+/* ---------- Lernpfad: Stationen ---------- */
+const BT=['schaedel','wirbelsaeule','schluesselbein','schulterblatt','brustbein','rippen','becken'],BA=['oberarm','elle','speiche','handwurzel','mittelhand','finger'],BL=['oberschenkel','kniescheibe','schienbein','wadenbein','fusswurzel','mittelfuss','zehen'];
+const bq=a=>a.map(x=>'bone:'+x);
+// S: Abfolge aus Wissenskarten {h, x, bones, tooth, geb} und Aufgaben-IDs
+const ST=[
+{c:'Kapitel 1 · Wirbeltiere'},
+{id:'p1',t:'Was ist ein Wirbeltier?',S:[
+ {h:'Wirbeltiere haben eine Wirbelsäule',x:'<p>Alle Wirbeltiere haben ein <b>Innenskelett mit Wirbelsäule</b>. Das Skelett liegt im Körper. Es stützt ihn und gibt ihm die Form.</p><p>In der Wirbelsäule liegt gut geschützt das <b>Rückenmark</b>. Das ist die wichtigste Nervenbahn zwischen Gehirn und Körper.</p>'},
+ 'w1','w2',
+ {h:'So ist der Körper gebaut',x:'<p>Bei fast allen Wirbeltieren besteht der Körper aus <b>Kopf, Rumpf, vier Gliedmaßen und Schwanz</b>. Am Luchs siehst du das gut.</p><p>Tiere ohne Wirbelsäule heißen <b>wirbellose Tiere</b>. Dazu gehören Regenwurm, Muschel und Schmetterling.</p>'},
+ 'w10','w20']},
+{id:'p2',t:'Kennzeichen 1 bis 4',S:[
+ {h:'Kennzeichen 1 und 2',x:'<ol class="kz"><li><span><b>Schädel</b> mit Gehirn, Sinnesorganen und Kiefern. Er schützt das Gehirn und trägt die Kiefer.</span></li><li><span><b>Haut</b> mit Schleim, Schuppen, Federn oder Haaren. Sie schützt den Körper. Fische haben Schuppen und Schleim, Vögel Federn, Säugetiere Haare.</span></li></ol>'},
+ 'w3','w7','w8',
+ {h:'Kennzeichen 3 und 4',x:'<ol class="kz" start="3" style="counter-reset:k 2"><li><span><b>Innenskelett mit Wirbelsäule.</b> Es stützt den Körper, gibt ihm die Form und die Muskeln setzen daran an.</span></li><li><span><b>Herz und Blutgefäße.</b> Das Herz pumpt das Blut durch den Körper. Das Blut bringt Nährstoffe und Sauerstoff zu den Organen.</span></li></ol>'},
+ 'w9']},
+{id:'p3',t:'Kennzeichen 5 bis 7',S:[
+ {h:'Kennzeichen 5, 6 und 7',x:'<ol class="kz" start="5" style="counter-reset:k 4"><li><span><b>Lunge oder Kiemen.</b> Hier kommt neuer Sauerstoff ins Blut. Fische atmen mit Kiemen.</span></li><li><span><b>Magen und Darm.</b> Der Magen speichert die zerkaute Nahrung. Im Darm wird sie verdaut und die Nährstoffe gehen ins Blut.</span></li><li><span><b>Nieren und Harnblase.</b> Die Nieren holen Giftstoffe aus dem Blut. Der Harn sammelt sich in der Harnblase.</span></li></ol>'},
+ 'w4','w6','w5',
+ {h:'Der Merksatz für alle sieben',x:'<div class="memo"><b>S</b>chlaue <b>H</b>unde <b>i</b>m <b>H</b>aus <b>l</b>ieben <b>M</b>amas <b>N</b>udeln.</div><p style="margin-top:10px">Schädel, Haut, Innenskelett, Herz, Lunge, Magen, Nieren.</p><p>Gleich schreibst du alle sieben Kennzeichen aus dem Kopf auf. Ein Stichwort pro Kennzeichen genügt.</p>'},
+ 'list:kenn']},
+{id:'p4',t:'Die 6 Klassen',S:[
+ {h:'Fische und Amphibien',x:'<ul><li><b>Knorpelfische:</b> Hai und Rochen. Ihr Skelett ist aus Knorpel.</li><li><b>Knochenfische:</b> Forelle, Hecht und Karpfen.</li><li><b>Amphibien:</b> Frosch, Salamander und die Kaulquappe.</li></ul>'},
+ 'w13','w14','w11',
+ {h:'Reptilien, Vögel und Säugetiere',x:'<ul><li><b>Reptilien:</b> Kreuzotter, Schildkröte und Krokodil. Ihre Haut hat Schuppen.</li><li><b>Vögel:</b> Amsel, Weißstorch und Seeadler. Sie haben Federn.</li><li><b>Säugetiere:</b> Löwe, Elefant, Wal und Fledermaus. Sie haben Haare.</li></ul><p style="margin-top:8px">Zusammen sind das sechs Klassen.</p>'},
+ 'w12','w22','list:klassen']},
+{id:'p5',t:'Säugetiere und Vierfüßer',S:[
+ {h:'Säugetiere erkennen',x:'<ul><li>Haut mit <b>Haaren</b> (Fell)</li><li>Die Jungen werden <b>lebend geboren</b> und mit <b>Muttermilch gesäugt</b></li><li>Atmung mit <b>Lungen</b></li><li>Gebiss mit <b>drei Zahntypen</b></li></ul><p style="margin-top:8px">Deshalb sind auch der Wal und die Fledermaus Säugetiere, obwohl der eine schwimmt und die andere fliegt.</p><p class="hint">Vergleiche mit deinem Heft.</p>'},
+ 'w21','w15','w16',
+ {h:'Die Vierfüßer',x:'<p>Amphibien, Reptilien, Vögel und Säugetiere heißen zusammen <b>Vierfüßer</b> oder Landwirbeltiere.</p><p>Auch Vögel gehören dazu: zwei Flügel und zwei Beine sind vier Gliedmaßen. Fische gehören nicht dazu.</p>'},
+ 'w17','w18']},
+{id:'p6',t:'Verwandt oder nicht?',S:[
+ {h:'Nahe verwandt oder nicht?',x:'<p>Je mehr auffällige Merkmale zwei Tierarten gemeinsam haben, desto <b>näher sind sie verwandt</b>.</p><p>Verwandte Tiere stammen von gemeinsamen Vorfahren ab.</p>'},
+ 'w19','odd:2','odd:3',
+ {h:'So begründest du am Test',x:'<ol><li>Bestimme bei jedem Tier die Klasse.</li><li>Suche das Tier, das aus der Reihe fällt.</li><li>Begründe mit einem Merkmal.</li></ol><div class="memo"><b>Beispiel:</b> „Die Fledermaus hat Fell und säugt ihre Jungen. Die anderen drei sind Vögel mit Federn.“</div>'},
+ 'odd:5','odd:1','odd:6','odd:4']},
+{c:'Kapitel 2 · Skelett'},
+{id:'p7',t:'Wozu ein Skelett?',S:[
+ {h:'Drei Aufgaben',x:'<p>Das Skelett des Menschen hat etwas mehr als 200 Knochen. Es hat drei Aufgaben:</p><ul><li><b>Stützen:</b> Es gibt dem Körper Halt und Gestalt.</li><li><b>Schützen:</b> Es schützt innere Organe.</li><li><b>Bewegen:</b> Zusammen mit den Muskeln macht es Bewegungen möglich.</li></ul>'},
+ 's1','list:aufgaben',
+ {h:'Die Bereiche des Skeletts',x:'<ul><li><b>Schädel:</b> Er schützt das Gehirn. Nur der Unterkiefer ist beweglich.</li><li><b>Wirbelsäule:</b> Sie trägt den Schädel.</li><li><b>Brustkorb:</b> Rippen und Brustbein. Er schützt Herz und Lunge. Die Rippen hängen über Knorpel am Brustbein, deshalb kann sich der Brustkorb beim Atmen weiten.</li><li><b>Schultergürtel:</b> Schulterblatt und Schlüsselbein. Er verbindet die Arme mit dem Rumpf.</li><li><b>Becken:</b> Es verbindet die Beine mit dem Rumpf.</li></ul>'},
+ 's3','s17','s4','s5','s16','s6','s7']},
+{id:'p8',t:'Knochen: Kopf und Rumpf',S:[
+ {h:'Kopf und Rumpf',x:'<p>Sieben Knochen aus dem Kasten deines Arbeitsblatts liegen hier. Schau dir jeden im Scanner an.</p>',bones:BT},
+ ...bq(BT)]},
+{id:'p9',t:'Knochen: Arm und Hand',S:[
+ {h:'Arm und Hand',x:'<p>Vom Oberarm bis zu den Fingerspitzen. Die <b>Speiche</b> liegt auf der Daumenseite, die <b>Elle</b> auf der Seite des kleinen Fingers.</p>',bones:BA},
+ ...bq(BA),'s8',
+ {h:'Die Hand in Zahlen',x:'<p>Eine Hand besteht aus <b>27 Knochen</b>:</p><ul><li>8 Handwurzelknochen</li><li>5 Mittelhandknochen</li><li>14 Fingerknochen</li></ul>'},
+ 's11','s18']},
+{id:'p10',t:'Knochen: Bein und Fuß',S:[
+ {h:'Bein und Fuß',x:'<p>Das <b>Schienbein</b> ist der dicke Knochen vorne, das <b>Wadenbein</b> der dünne außen. Die <b>Kniescheibe</b> sitzt vorne am Knie.</p>',bones:BL},
+ ...bq(BL),'s9','s10',
+ {h:'Arm und Bein im Vergleich',x:'<table class="tbl"><tr><th>Arm</th><th>Bein</th></tr><tr><td>Oberarmknochen</td><td>Oberschenkelknochen</td></tr><tr><td>Elle und Speiche</td><td>Schienbein und Wadenbein</td></tr><tr><td>8 Handwurzelknochen</td><td>7 Fußwurzelknochen</td></tr><tr><td>5 Mittelhandknochen</td><td>5 Mittelfußknochen</td></tr><tr><td>14 Fingerknochen</td><td>14 Zehenknochen</td></tr><tr><td><b>27 Knochen</b></td><td><b>26 Knochen</b></td></tr></table>'},
+ 's12','s15']},
+{id:'p11',t:'Skelett-Meister',S:[
+ {h:'Drei Knochenformen',x:'<ul><li><b>Lange Knochen</b> (Röhrenknochen): Oberarmknochen, Oberschenkelknochen</li><li><b>Flache Knochen</b> (Plattenknochen): Schädelknochen, Schulterblatt</li><li><b>Kurze Knochen:</b> Fingerknochen, Zehenknochen</li></ul>'},
+ 's13','s14',
+ {h:'Jetzt ohne Hilfe',x:'<p>Du kennst jetzt alle 20 Knochen. Zuerst findest du drei am Skelett. Danach schreibst du sechs Namen selbst, ohne Auswahl.</p>'},
+ '~tap:3','~typebone:6']},
+{c:'Kapitel 3 · Zahn und Gebiss'},
+{id:'p12',t:'Drei Zahntypen',S:[
+ {h:'Drei Zahntypen, drei Aufgaben',x:'<ul><li><b>Schneidezähne:</b> schmale, scharfe Kanten zum Abbeißen und Abschaben</li><li><b>Eckzähne:</b> spitz, zum Fassen und Festhalten der Beute</li><li><b>Backenzähne:</b> zum Kauen (Mahlzähne), Zerreißen (Reißzähne) oder Aufknacken</li></ul>'},
+ 'z1','z2','z3','list:zahntypen',
+ {h:'Reptilien und Milchzähne',x:'<p><b>Reptilien</b> haben nur einen Zahntyp: spitze, kegelförmige Fangzähne.</p><p>Die meisten Säugetiere bekommen nach dem <b>Milchgebiss</b> ein <b>Dauergebiss</b>.</p>'},
+ 'z4','z23']},
+{id:'p13',t:'So ist ein Zahn gebaut',S:[
+ {h:'Der Zahn im Längsschnitt',x:'<div class="memo"><b>Von oben nach unten:</b> Krone, Hals, Wurzel.<br><b>Von außen nach innen:</b> Zahnschmelz, Zahnbein, Zahnhöhle.</div><p style="margin-top:10px">Tippe im Scanner alle Nummern und Buchstaben an.</p>',tooth:true},
+ ...TOOTH.map(t=>'tooth:'+t[0]),'z5','z6','z12']},
+{id:'p14',t:'Gebisse der Fleischfresser',S:[
+ {h:'Das Raubtiergebiss',geb:'raub'},
+ 'geb:raub','z13','z22','z14','food:raub',
+ {h:'Das Insektenfressergebiss',geb:'insekt'},
+ 'geb:insekt','z19','food:insekt']},
+{id:'p15',t:'Pflanzenfresser, Nager, Allesfresser',S:[
+ {h:'Das Pflanzenfressergebiss',geb:'pflanze'},
+ 'geb:pflanze','z15','z20','z27','food:pflanze',
+ {h:'Das Nagetiergebiss',geb:'nager'},
+ 'geb:nager','z16','z17','z21','z28','food:nager',
+ {h:'Das Allesfressergebiss',geb:'alles'},
+ 'geb:alles','z18','food:alles']},
+{id:'p16',t:'Zähne gesund halten',S:[
+ {h:'Zähne gesund halten',x:'<ul><li>Mindestens zweimal täglich gründlich putzen, vor allem vor dem Schlafen</li><li>Auch die Zahnzwischenräume reinigen</li><li>Wenig Süßes und wenig zuckerhaltige Getränke</li><li>Zahnpasta mit Fluorid stärkt den Zahnschmelz</li><li>Regelmäßig zur Kontrolle in die Zahnarztpraxis</li></ul>'},
+ 'z24','z26',
+ {h:'So entsteht Karies',x:'<p>Bakterien im Zahnbelag machen aus Zucker <b>Säure</b>. Die Säure greift den <b>Zahnschmelz</b> an.</p><p>Zahnschmelz wächst nicht nach. Deshalb bleibt ein Loch.</p>'},
+ 'z25',
+ {h:'Letzte Runde: Zahnteile schreiben',x:'<p>Zum Abschluss schreibst du vier Teile des Zahns selbst. Danach wartet die Generalprobe.</p>'},
+ '~typetooth:4']},
+{c:'Ziel'},
+{id:'p17',t:'Generalprobe',test:true}
+];
+const STN=ST.filter(s=>s.id);
+{let ch=-1;ST.forEach(s=>{if(s.c)ch++;else s.ch=ch})}
+const stDone=i=>STN[i].test?S.best>0:!!S.path[STN[i].id];
+const stStars=i=>STN[i].test?(S.best>=88?3:S.best>=75?2:S.best>0?1:0):(S.path[STN[i].id]||0);
+const stOpen=i=>i===0||stDone(i-1);
+const curSt=()=>{const i=STN.findIndex((s,i)=>!stDone(i));return i<0?STN.length-1:i};
+const pathDone=()=>STN.filter((s,i)=>stDone(i)).length;
+const chapDone=c=>STN.every((s,i)=>s.ch!==c||stDone(i));
+const expand=a=>a.flatMap(x=>{if(typeof x!=='string'||x[0]!=='~')return [x];const [k,n]=x.slice(1).split(':'),bs=sh(BONES.map(b=>b[0])).slice(0,+n),ts=sh(TOOTH.map(t=>t[0])).slice(0,+n);return k==='tap'?bs.map(b=>'tap:'+b):k==='typebone'?bs.map(b=>'type:bone:'+b):ts.map(t=>'type:tooth:'+t)});
+const starHtml=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+function drawPath(){
+  let y=0,k=0;const pts=[],h=[],cur=curSt();
+  ST.forEach(s=>{
+    if(s.c){y+=30;h.push(`<div class="chap" style="top:${y}px"><span>${s.c}</span></div>`);y+=30;return}
+    y+=54;const i=k++,x=i%2?76:24,d=stDone(i),o=stOpen(i);pts.push([x,y]);
+    h.push(`<button type="button" class="node${d?' done':''}${i===cur&&!d?' cur':''}${o?'':' lock'}" style="left:${x}%;top:${y}px" data-st="${i}" aria-label="Station ${i+1}: ${s.t}${o?'':' (noch gesperrt)'}">${s.test?'★':i+1}</button><div class="nlabel ${i%2?'r':'l'}" style="top:${y}px"><b>${s.t}</b>${d?`<span class="stars">${starHtml(stStars(i))}</span>`:i===cur?'<span class="go">Hier geht es weiter</span>':'<span class="lk">noch gesperrt</span>'}</div>`);
+    y+=54});
+  let dAll=`M${pts[0][0]} ${pts[0][1]}`,dDone=dAll;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],m=(a[1]+b[1])/2,s=`C${a[0]} ${m} ${b[0]} ${m} ${b[0]} ${b[1]}`;dAll+=s;if(stDone(i-1))dDone+=s}
+  const el=$('#pathMap');el.style.height=y+20+'px';
+  el.innerHTML=`<svg viewBox="0 0 100 ${y+20}" preserveAspectRatio="none" aria-hidden="true"><path class="road" d="${dAll}"/><path class="road on" d="${dDone}"/></svg>`+h.join('');
+}
+
+/* ---------- Fortschritt ---------- */
+const TEST_DAY=new Date(2026,11,10);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const dkey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const daysLeft=()=>Math.round((TEST_DAY-today())/864e5);
+const LEVELS=['Knochen-Sammler','Skelett-Scout','Gebiss-Detektiv','Wirbeltier-Kenner','Röntgen-Profi','Bio-Champion'];
+const BADGES=[
+['first','Erster Scan','Erste Aufgabe gelöst',()=>Object.keys(S.r).length>0],
+['row10','10er-Serie','10 richtige Antworten hintereinander',()=>S.maxRow>=10],
+['days3','Drei Tage dran','An 3 Tagen gelernt',()=>S.days.length>=3],
+['bones','Knochen-Kenner','Alle 20 Knochen richtig',()=>BONES.every(b=>S.r['bone:'+b[0]]===1)],
+['tooth','Zahn-Profi','Alle 11 Zahnteile richtig',()=>TOOTH.every(t=>S.r['tooth:'+t[0]]===1)],
+['geb','Gebiss-Detektiv','Alle Gebisse erkannt',()=>GK.every(k=>S.r['geb:'+k]===1&&S.r['food:'+k]===1)],
+['odd','Außenseiter-Jäger','Alle Außenseiter gefunden',()=>ODD.every(o=>S.r[o[0]]===1)],
+['path','Pfadfinder','Alle 16 Lernstationen geschafft',()=>STN.every((s,i)=>s.test||stDone(i))],
+['stars','Sternensammler','30 Sterne am Lernpfad',()=>STN.reduce((a,s,i)=>a+stStars(i),0)>=30],
+['parent','Elterncheck','Eltern-Abfrage mit 80 % gewusst',()=>S.paBest>=80],
+['test','Probe bestanden','Probetest mit Note 2 oder besser',()=>S.best>=75],
+['top','Sehr gut','Probetest mit Note 1',()=>S.best>=88]
+];
+const markDay=()=>{const k=dkey(today());if(!S.days.includes(k))S.days.push(k)};
+function record(id,ok){S.r[id]=ok?1:0;S.xp+=ok?10:2;S.row=ok?S.row+1:0;S.maxRow=Math.max(S.maxRow,S.row);markDay();save()}
+function newBadges(){const out=[];BADGES.forEach(([id,n,,t])=>{if(!S.badges[id]&&t()){S.badges[id]=1;out.push(n)}});if(out.length)save();return out}
+const badgeHtml=nb=>nb.map(b=>`<div class="newbadge">Neues Abzeichen: <b>${b}</b></div>`).join('');
+
+function refresh(){
+  const D=daysLeft();
+  $('#cdNum').textContent=D>0?D:D===0?'Heute':'✓';
+  $('#cdTxt').textContent=D>1?'Tage bis zum Test':D===1?'Tag bis zum Test':D===0?'ist der Test. Viel Erfolg!':'Der Test ist geschafft';
+  const lv=Math.floor(S.xp/150);
+  $('#lvlName').textContent='Level '+(lv+1)+' · '+LEVELS[Math.min(lv,LEVELS.length-1)];
+  $('#xpBar').style.width=(S.xp%150)/1.5+'%';
+  $('#xpNum').textContent=S.xp;$('#dayNum').textContent=S.days.length;$('#rowNum').textContent=S.row;
+  const c=curSt(),pd=pathDone();
+  $('#heroNext').textContent=pd>=STN.length?'Lernpfad geschafft. Stark!':'Station '+(c+1)+' von '+STN.length+': '+STN[c].t;
+  $('#pathBar').style.width=pd/STN.length*100+'%';$('#pathTxt').textContent=pd+' von '+STN.length+' Stationen geschafft';
+  drawPath();
+  $$('.goal').forEach(g=>{const t=g.dataset.goal,p=mastery(t);
+    $('.bar i',g).style.width=p*100+'%';$('.pc',g).textContent=Math.round(p*100)+' %';
+    $('clipPath rect',g).setAttribute('y',n1(37-34*p));
+    g.classList.toggle('done',p>=.8);g.classList.toggle('half',p>=.5)});
+  const steps=[['Kapitel 1: Wirbeltiere','path',()=>chapDone(0)],['Kapitel 2: Skelett','path',()=>chapDone(1)],['Kapitel 3: Zahn und Gebiss','path',()=>chapDone(2)],['Generalprobe','test',()=>S.best>=75]];
+  const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];let h='';
+  if(D<=0)h=`<li class="card">${D===0?'<b>Heute ist dein Test.</b> Geh noch einmal die Karteikarten durch. Du schaffst das, Lionel!':'Der Test ist vorbei. Du kannst hier weiter üben, wann du willst.'}</li>`;
+  else{const n=Math.min(D,8);for(let k=0;k<n;k++){const d=today();d.setDate(d.getDate()+k);
+    const a=Math.min(3,Math.floor(k*4/n)),b=Math.min(4,Math.max(a+1,Math.floor((k+1)*4/n)));
+    steps.slice(a,b).forEach(([name,act,ok],i)=>{const o=ok();
+      h+=`<li class="${k===0?'now ':''}${o?'ok':''}"><button type="button" data-act="${act}"><span class="d">${i?'':k===0?'Heute':WD[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'}</span><span>${name}</span><span class="st">${o?'geschafft':'offen'}</span></button></li>`})}}
+  $('#plan').innerHTML=h;
+  $('#badges').innerHTML=BADGES.map(([id,n,d])=>`<div class="badge${S.badges[id]?' got':''}"><b>${n}</b>${d}</div>`).join('');
+  const weak=ALL.filter(id=>S.r[id]!==1).length;
+  $('#m-weak').textContent=weak?weak+' offen':'alles geschafft';
+  $('#m-all').textContent=done(ALL)+' / '+ALL.length;
+  $('#m-cards').textContent=CARDS.filter(c=>S.cards[c[0]]===1).length+' / '+CARDS.length;
+  const cnt=(el,ids)=>$(el).textContent=done(ids)+' / '+ids.length;
+  cnt('#m-bones',BONES.map(b=>'bone:'+b[0]));cnt('#m-tooth',TOOTH.map(t=>'tooth:'+t[0]));
+  cnt('#m-geb',[...GK.map(k=>'geb:'+k),...GK.map(k=>'food:'+k)]);cnt('#m-odd',ODD.map(o=>o[0]));
+  cnt('#m-wirbel',MC.filter(m=>m[1]==='wirbel').map(m=>m[0]));cnt('#m-lists',Object.keys(LISTS).map(k=>'list:'+k));
+  $('#bkHint').hidden=S.xp>0;
+  $('#bestTxt').textContent=S.best?S.best+' % richtig':'noch kein Probetest';
+  $('#soundBtn').textContent='Ton: '+(S.sound?'an':'aus');$('#autoBtn').textContent='Vorlesen: '+(S.auto?'automatisch':'auf Knopfdruck');
+}
+
+/* ---------- Vorlesen ---------- */
+const SPK=say=>`<button type="button" class="spk"${say?` data-say="${say}"`:''} aria-label="Vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
+const hasSynth='speechSynthesis' in window;
+let TTS=null,ttsWait=!!(window.claude&&window.claude.use),spkSeq=0,toastT;
+const speechUI=()=>{document.body.classList.toggle('nospeak',!TTS&&!hasSynth&&!ttsWait);buildVoices()};
+if(hasSynth)try{speechSynthesis.addEventListener('voiceschanged',()=>buildVoices())}catch(e){}
+(async()=>{try{if(ttsWait)TTS=await window.claude.use('tts')}catch(e){}ttsWait=false;speechUI()})();
+speechUI();
+function escH(t){return String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function deVoices(){try{return speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang||''))}catch(e){return []}}
+// Natürlich klingende Stimmen nach vorne, Roboterstimmen nach hinten
+function vScore(v){const n=v.name||'';let p=0;
+  if(/premium/i.test(n))p+=50;if(/natural|neural/i.test(n))p+=45;if(/enhanced|erweitert|verbessert/i.test(n))p+=40;if(/siri/i.test(n))p+=30;if(/google/i.test(n))p+=20;if(/online/i.test(n))p+=10;if(/microsoft/i.test(n))p+=8;
+  if(/compact|eloquence|espeak|grandma|grandpa|rocko|shelley|sandy|flo\b|eddy|reed/i.test(n))p-=30;
+  if(/^de.AT/i.test(v.lang))p+=4;else if(/^de.DE/i.test(v.lang))p+=3;return p}
+function pickVoice(){const vs=deVoices();if(S.voice&&S.voice[0]==='d'){const v=vs.find(v=>v.voiceURI===S.voice.slice(2));if(v)return v}return vs.sort((a,b)=>vScore(b)-vScore(a))[0]}
+const useClaude=()=>!!TTS&&(!S.voice||S.voice==='auto'||S.voice[0]==='c');
+function buildVoices(){
+  const sel=$('#voiceSel');if(!sel)return;const vs=deVoices().sort((a,b)=>vScore(b)-vScore(a));
+  let h='<option value="auto">Automatisch: natürlichste verfügbare Stimme</option>';
+  if(TTS)h+=[['buttery','1'],['airy','2'],['glassy','3'],['rounded','4']].map(([id,n])=>`<option value="c:${id}">Claude-Stimme ${n}</option>`).join('');
+  h+=vs.map(v=>`<option value="d:${escH(v.voiceURI)}">Gerät: ${escH(v.name)}</option>`).join('');
+  sel.innerHTML=h;sel.value=S.voice||'auto';if(sel.selectedIndex<0)sel.value='auto';
+  $('#rateSel').value=String(S.rate||.95);
+  const b=vs[0];
+  $('#voiceInfo').textContent=ttsWait?'Stimmen werden gesucht …':TTS?'Hier steht die natürliche Claude-Stimme zur Verfügung. Sie ist bei „Automatisch“ voreingestellt.':vs.length?'Gefunden: '+vs.length+' deutsche '+(vs.length===1?'Stimme':'Stimmen')+' auf diesem Gerät. „Automatisch“ nimmt: '+b.name+'.':hasSynth?'Auf diesem Gerät wurde keine deutsche Stimme gefunden.':'Vorlesen ist auf diesem Gerät nicht verfügbar.';
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4500)}
+const strip=s=>{const d=document.createElement('div');d.innerHTML=s.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<\/(p|li|h2|h3|tr|div)>/g,'. </$1>').replace(/<\/(td|th)>/g,', </$1>').replace(/<br>/g,'. ');return d.textContent.replace(/\s+/g,' ').replace(/,\s*\./g,'.').replace(/([.:!?])(\s*\.)+/g,'$1').trim()};
+function stopSpeak(){spkSeq++;try{TTS&&TTS.stop()}catch(e){}try{hasSynth&&speechSynthesis.cancel()}catch(e){}}
+// Vor einer neuen Frage: nur stoppen, wenn nicht gleich automatisch weitergelesen wird
+const hush=()=>{if(!S.auto)stopSpeak()};
+function synth(text,cb){
+  try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text),v=pickVoice();u.lang=v?v.lang:'de-DE';if(v)u.voice=v;u.rate=S.rate||.95;
+    u.onstart=()=>cb&&cb('Gerätestimme'+(v?' '+v.name:''));
+    u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return;if(cb)cb(null);else toast('Vorlesen geht auf diesem Gerät gerade nicht.')};
+    speechSynthesis.speak(u)}catch(e){if(cb)cb(null);else toast('Vorlesen geht auf diesem Gerät gerade nicht.')}
+}
+function speak(text,cb){
+  if(!text)return;text=text.replace(/\s+/g,' ').trim().slice(0,1900);const my=++spkSeq;
+  const none=()=>{toast('Vorlesen ist auf diesem Gerät nicht verfügbar.');cb&&cb(null)};
+  if(!useClaude()){if(hasSynth)synth(text,cb);else none();return}
+  try{hasSynth&&speechSynthesis.cancel()}catch(e){}
+  const o={language:'de',rate:Math.max(.7,Math.min(1.5,(S.rate||.95)/.95))};if(S.voice&&S.voice[0]==='c')o.voice=S.voice.slice(2);
+  let p;try{p=TTS.speak(text,o)}catch(e){p=Promise.reject(e)}
+  Promise.resolve(p).then(()=>cb&&cb('Claude-Stimme'),e=>{
+    const c=String(e&&e.code||'');
+    if(my!==spkSeq||/stop|replac|cancel|supersed/i.test(c))return;
+    if(c==='busy'||c==='rate_limited'){toast('Vorlesen ist kurz beschäftigt. Tippe gleich noch einmal.');cb&&cb(null);return}
+    TTS=null;speechUI();
+    if(hasSynth){toast('Vorlesen wechselt auf die Stimme des Geräts. Tippe noch einmal auf den Lautsprecher.');synth(text,cb)}else none();
+  });
+}
+
+/* ---------- Navigation und Wissen ---------- */
+function show(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#main').scrollTop=0;refresh();
+  if(v==='pfad'){const n=$('.node.cur')||$('.node');n&&n.scrollIntoView({block:'center'})}}
+function topic(t){$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.topic===t));$$('.topic').forEach(x=>x.classList.toggle('on',x.id==='t-'+t))}
+function drawExSkel(id){$('#exSkel').innerHTML=scanPair(id)+`<p class="info"><b>${BONE[id][1]}</b>${BONE[id][2]}</p><div class="chips">${BONES.map(b=>`<button type="button" class="chip${b[0]===id?' on':''}" data-bone="${b[0]}">${b[1]}</button>`).join('')}</div>`}
+function drawExTooth(id){const t=TOO[id];$('#exTooth').innerHTML=tooth({hi:id})+`<p class="info"><b>${t[5]} ${t[1]}</b>${t[2]}</p>`}
+const gebCard=k=>{const G=GEB[k];return `<p class="hint">${G.sub} · ${G.tiere}</p>${gebiss(k)}<div class="legend"><span><i style="background:var(--glow)"></i>Schneidezähne</span><span><i style="background:var(--signal)"></i>Eckzähne</span><span><i style="background:var(--bone)"></i>Backenzähne</span>${k==='raub'?'<span><i style="background:var(--xp)"></i>Reißzähne</span>':''}${k==='pflanze'?'<span><i style="background:#c9996a"></i>Hornplatte</span>':''}</div><ul>${G.merk.map(m=>`<li>${m}</li>`).join('')}</ul><p class="food" style="margin-top:6px">Nahrung: ${G.food}</p>`};
+$('#heroSkel').innerHTML=skel();
+drawExSkel('schaedel');drawExTooth('schmelz');
+$('#gebList').innerHTML=GK.map(k=>{const G=GEB[k];return `<div class="card gcard"><h3>${G.n}</h3><p class="hint">${G.sub} · ${G.tiere}</p>${gebiss(k)}<ul>${G.merk.map(m=>`<li>${m}</li>`).join('')}</ul><p class="food" style="margin-top:6px">Nahrung: ${G.food}</p></div>`}).join('');
+$$('#v-lernen .card').forEach(c=>{const h=$('h3',c);if(!h||$('#exSkel',c)||$('#exTooth',c)||$('.legend',c))return;c.dataset.read='';h.insertAdjacentHTML('beforeend',SPK())});
+
+/* ---------- Ton und Konfetti ---------- */
+// Signaltöne als kleine WAV-Töne: laufen als Medienton, auch wenn der Klingelton stumm ist
+function wav(notes){
+  const sr=22050,n=notes.reduce((a,x)=>a+(x[1]*sr|0),0),b=new Uint8Array(44+n*2),v=new DataView(b.buffer);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  let i=0,ph=0;notes.forEach(([f,d])=>{const m=d*sr|0;for(let k=0;k<m;k++,i++){ph+=2*Math.PI*f/sr;v.setInt16(44+i*2,Math.sin(ph)*Math.min(1,k/200)*Math.min(1,(m-k)/1200)*10000,true)}});
+  let t='';for(let k=0;k<b.length;k++)t+=String.fromCharCode(b[k]);return 'data:audio/wav;base64,'+btoa(t)}
+const SND={};
+function beep(ok,cb){
+  if(!S.sound&&!cb)return;
+  try{const k=ok?'ok':'no',a=SND[k]=SND[k]||new Audio(wav(ok?[[660,.09],[880,.17]]:[[220,.24]]));a.currentTime=0;const p=a.play();
+    if(p&&p.then)p.then(()=>cb&&cb(true),()=>cb&&cb(false));else cb&&cb(true)}catch(e){cb&&cb(false)}
+}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=$('#fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;c.hidden=false;
+  const col=['#6fe3ff','#ff9345','#ffd34d','#59e08f','#e8f5ff'];
+  const P=Array.from({length:90},()=>({x:c.width/2,y:c.height*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,s:5+Math.random()*6,c:col[Math.random()*5|0],r:Math.random()*6}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++t<110)requestAnimationFrame(f);else c.hidden=true})();
+}
+
+/* ---------- Aufgaben-Ablauf ---------- */
+let R=null;
+const PRAISE=['Richtig!','Genau!','Stark!','Volltreffer!','Sauber gelöst!'];
+const END_ROW='<div class="row"><button type="button" class="btn" id="againBtn">Nochmal</button><button type="button" class="btn primary" id="doneBtn">Fertig</button></div>';
+const TIN='<input id="typeIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
+function start(title,ids,o={}){
+  if(!ids.length)return;
+  R={title,qs:ids.map(id=>make(id,o)),i:0,ok:0,err:0,test:!!o.test,log:[],t0:Date.now(),again:()=>act(o.act)};
+  $('#fx').hidden=true;$('#run').hidden=false;showQ();
+}
+function startStation(i){
+  const st=STN[i];if(st.test){act('test');return}
+  R={title:'Station '+(i+1)+' · '+st.t,qs:expand(st.S).map(x=>typeof x==='string'?make(x):{lesson:x}),i:0,ok:0,err:0,log:[],station:i,t0:Date.now(),again:()=>startStation(i)};
+  $('#fx').hidden=true;$('#run').hidden=false;showQ();
+}
+function showQ(){
+  const q=R.qs[R.i];R.lock=false;R.zoom=null;R.typo=false;hush();
+  $('#runTitle').textContent=R.title;$('#runCount').textContent=(R.i+1)+' / '+R.qs.length;$('#runBar').style.width=R.i/R.qs.length*100+'%';
+  const b=$('#runBody');let h;
+  if(q.lesson){const l=q.lesson;R.lock=true;R.seen=new Set();
+    const body=(l.x||'')+(l.geb?gebCard(l.geb):'');
+    h=`<div class="card lesson"><p class="eyebrow">Wissen</p><h2>${l.h}${SPK('say')}</h2>${body}</div>${l.bones||l.tooth?'<div class="card" id="lsEx"></div>':''}<button type="button" class="btn primary wide" id="lessonNext">Verstanden, weiter</button>`;
+    R.say=l.h+'. '+strip(l.x||'')+(l.geb?' '+GEB[l.geb].merk.join(' ')+' Beispiele: '+GEB[l.geb].tiere+'. Nahrung: '+GEB[l.geb].food+'.':'');
+  }else{
+    const head=`<p class="qtext">${q.q}${SPK('say')}</p>`,vis=q.vis?`<div class="vis${q.grid||q.type?' tight':''}">${q.vis()}</div>`:'';
+    if(q.tap)h=head+'<p class="hint">Tippe zuerst auf den Körperbereich. Das Bild zoomt hinein. Dann tippst du auf den Knochen.</p><div class="tapwrap" id="tapwrap"></div>';
+    else if(q.type==='type')h=head+vis+`<form class="tform" id="typeForm"><label class="hint" for="typeIn">Dein Wort</label><div class="trow">${TIN}<button class="btn primary" type="submit">Prüfen</button></div></form>`;
+    else if(q.type==='list'){q.found=[];h=head+`<div id="listBox"></div><form class="tform" id="listForm"><label class="hint" for="typeIn">Dein Stichwort</label><div class="trow">${TIN}<button class="btn primary" type="submit">Eintragen</button></div></form><button type="button" class="btn small" id="listGive">Ich weiß keine mehr</button>`}
+    else h=head+vis+`<div class="opts${q.grid?' grid':''}">${q.o.map((t,i)=>`<button type="button" class="opt" data-i="${i}">${t}</button>`).join('')}</div>`;
+    h+='<div id="fb"></div>';
+    R.say=q.q+(q.o&&!q.grid?' '+q.o.join('. ')+'.':'');
+  }
+  b.innerHTML=h;
+  if(q.lesson&&(q.lesson.bones||q.lesson.tooth))drawLs(q.lesson.bones?q.lesson.bones[0]:'schmelz');
+  if(q.tap)drawTap();
+  if(q.type==='list')drawList();
+  b.scrollTop=0;
+  if(S.auto)speak(R.say);
+}
+function drawLs(id){
+  const l=R.qs[R.i].lesson,first=!R.seen.size;R.seen.add(id);
+  const all=l.bones||TOOTH.map(t=>t[0]),left=all.length-R.seen.size;
+  $('#lsEx').innerHTML=l.bones?scanPair(id)+`<p class="info"><b>${BONE[id][1]}</b>${BONE[id][2]}${SPK('sayEx')}</p><div class="chips">${l.bones.map(x=>`<button type="button" class="chip${x===id?' on':R.seen.has(x)?' seen':''}" data-ls="${x}">${BONE[x][1]}</button>`).join('')}</div>`
+    :tooth({hi:id,seen:R.seen})+`<p class="info"><b>${TOO[id][5]} ${TOO[id][1]}</b>${TOO[id][2]}${SPK('sayEx')}</p>`;
+  const nb=$('#lessonNext');nb.disabled=left>0;nb.textContent=left>0?'Noch '+left+' antippen':'Verstanden, weiter';
+  R.sayEx=l.bones?BONE[id][1]+'. '+BONE[id][2]:TOO[id][1]+'. '+TOO[id][2];
+  if(S.auto&&!first)speak(R.sayEx);
+}
+function drawList(msg,reveal){
+  const q=R.qs[R.i];
+  $('#listBox').innerHTML=`<ol class="slots">${q.items.map((it,i)=>`<li class="${q.found[i]?'got':reveal?'miss':''}">${q.found[i]||reveal?it[0]:'…'}</li>`).join('')}</ol>${reveal?'':`<p class="hint" id="listMsg">${msg||'Schreib ein Stichwort und trag es ein. Die Reihenfolge ist egal.'}</p>`}`;
+}
+function listEnter(){
+  const q=R.qs[R.i],inp=$('#typeIn'),i=listMatch(q,inp.value);
+  if(i===-2)return;
+  if(i<0){drawList('Das gehört nicht dazu oder ist anders gemeint. Probier ein anderes Wort.');return}
+  if(q.found[i]){drawList('Das steht schon da.');inp.value='';return}
+  q.found[i]=true;inp.value='';beep(true);
+  const n=q.items.filter((x,k)=>q.found[k]).length;
+  if(n===q.items.length){drawList('',true);answer(true,null,'alle')}
+  else drawList('Richtig! Noch '+(q.items.length-n)+'.');
+}
+function drawTap(x={}){$('#tapwrap').innerHTML=(R.zoom?'<button type="button" class="btn small" id="zoomOut">Zurück zum ganzen Körper</button>':'')+skel({tap:true,vb:R.zoom,...x})}
+function tapOn(id,e){
+  const q=R.qs[R.i];
+  if(!R.zoom){const r=$('#tapwrap svg').getBoundingClientRect(),z=BONE[id][3];R.zoom=z==='arm'&&e.clientX<r.left+r.width/2?'8 216 96 170':ZONE[z];drawTap();return}
+  const ok=id===q.tap;R.zoom=ok?R.zoom:ZONE[BONE[q.tap][3]];
+  drawTap({hi:q.tap,bad:ok?null:id});$('#zoomOut')&&$('#zoomOut').remove();
+  answer(ok,null,BONE[id][1]);
+}
+function answer(ok,btn,chosen){
+  const q=R.qs[R.i];R.lock=true;R.log.push({q,ok,chosen});if(ok)R.ok++;else R.err++;record(q.id,ok);
+  if(R.test){next();return}
+  let again='';
+  if(R.station!=null&&!ok&&(q.tries||0)<2){const n=make(q.src,q.opt);n.tries=(q.tries||0)+1;R.qs.push(n);$('#runCount').textContent=(R.i+1)+' / '+R.qs.length;again=' Diese Aufgabe kommt am Ende noch einmal.'}
+  $$('#runBody .opt').forEach((x,i)=>{x.disabled=true;if(i===q.a)x.classList.add('ok')});if(btn&&!ok)btn.classList.add('no');
+  $$('#runBody form input,#runBody form button,#listGive').forEach(x=>x.disabled=true);
+  beep(ok);
+  const right=q.tap?BONE[q.tap][1]:q.right||q.o[q.a];
+  const pre=ok?(R.typo?['Achte auf die Schreibweise: ',right,'. ']:null):['Richtig ist: ',right,'. '];
+  const hd=ok?PRAISE[Math.random()*PRAISE.length|0]:'Noch nicht ganz.';
+  R.sayFb=hd+' '+(pre?pre.join(''):'')+(q.ex||'')+again;
+  $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><span class="hd">${hd}<span class="xpgain">+${ok?10:2} XP</span>${SPK('sayFb')}</span>${pre?pre[0]+'<b>'+pre[1]+'</b>'+pre[2]:''}${q.ex||''}${again}</div><button type="button" class="btn primary wide" id="nextBtn">${R.i+1<R.qs.length?'Weiter':R.station!=null?'Station abschließen':'Ergebnis ansehen'}</button>`;
+  $('#nextBtn').scrollIntoView({block:'nearest'});
+  if(S.auto)speak(R.sayFb);
+}
+function next(){R.i++;if(R.i>=R.qs.length)finish();else showQ()}
+function finish(){
+  R.lock=true;stopSpeak();const n=R.qs.length,p=R.ok/n;
+  $('#runBar').style.width='100%';$('#runCount').textContent='Fertig';
+  let h,row=END_ROW,party=p>=.8;
+  if(R.station!=null){
+    const st=STN[R.station],e=R.err,stars=e===0?3:e<=2?2:1,first=!S.path[st.id],nx=R.station+1<STN.length?R.station+1:null;
+    S.path[st.id]=Math.max(S.path[st.id]||0,stars);if(first)S.xp+=20;save();party=true;
+    h=`<div class="end"><p class="eyebrow">Station ${R.station+1} von ${STN.length}</p><div class="bigstars">${starHtml(stars)}</div><p class="gname">Station geschafft!</p><p>${st.t}</p><p class="hint">${e===0?'Ohne einen einzigen Fehler.':'Fehler: '+e+'. Die falschen Aufgaben hast du am Ende wiederholt.'}${first?' +20 XP Bonus.':''}</p></div>`;
+    row=`<div class="row"><button type="button" class="btn" id="toPath">Zum Lernpfad</button>${nx!=null?`<button type="button" class="btn primary" id="nextSt" data-st="${nx}">${STN[nx].test?'Zur Generalprobe':'Nächste Station'}</button>`:''}</div>`;
+  }else if(R.test){
+    const g=p>=.88?1:p>=.75?2:p>=.63?3:p>=.5?4:5,sec=Math.round((Date.now()-R.t0)/1000);
+    S.best=Math.max(S.best,Math.round(p*100));save();
+    h=`<div class="end"><p class="eyebrow">Probetest</p><div class="grade g${g}">${g}</div><p class="gname">${['','Sehr gut','Gut','Befriedigend','Genügend','Das üben wir noch'][g]}</p><p>${R.ok} von ${n} richtig in ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} Minuten.</p><p class="hint">Die Note ist geschätzt. In der Schule kann anders gerechnet werden.</p></div>`;
+    const w=R.log.filter(l=>!l.ok);
+    if(w.length)h+='<h2>Das schaust du dir noch einmal an</h2>'+w.map(l=>`<div class="card rev"><p><b>${l.q.q}</b></p>${l.q.vis?`<div class="vis small">${l.q.vis()}</div>`:''}<p class="no">Deine Antwort: ${l.chosen}</p><p class="ok">Richtig: ${l.q.o[l.q.a]}</p><p>${l.q.ex||''}</p></div>`).join('');
+  }else{
+    h=`<div class="end"><p class="eyebrow">${R.title}</p><div class="big">${R.ok} / ${n}</div><p class="gname">${p===1?'Alles richtig!':p>=.8?'Sehr stark!':p>=.5?'Guter Weg!':'Dranbleiben!'}</p><p class="hint">${p>=.8?'Das sitzt. Probier als Nächstes einen anderen Bereich.':'Falsche Aufgaben kommen im Training „Schwächen trainieren“ wieder.'}</p></div>`;
+  }
+  const nb=newBadges();
+  $('#runBody').innerHTML=h+badgeHtml(nb)+row+'<div class="bkq"><button type="button" class="btn small" id="bkQuick">Sicherungscode kopieren</button><p class="hint">Schick dir den Code als Nachricht. Damit holst du deinen Stand zurück, falls er einmal weg ist.</p></div>';$('#runBody').scrollTop=0;
+  if(party||nb.length){confetti();beep(true)}
+}
+
+/* ---------- Karteikarten ---------- */
+function startCards(){
+  const g=v=>sh(CARDS.filter(c=>S.cards[c[0]]===v));
+  R={title:'Karteikarten',cards:[...g(0),...g(undefined),...g(1)],n:CARDS.length,again:startCards};
+  $('#fx').hidden=true;$('#run').hidden=false;showCard();
+}
+function showCard(open){
+  const c=R.cards[0];hush();
+  if(!c){$('#runBar').style.width='100%';$('#runCount').textContent='Fertig';
+    $('#runBody').innerHTML=`<div class="end"><p class="eyebrow">Karteikarten</p><div class="big">${R.n}</div><p class="gname">Alle Karten gewusst!</p><p class="hint">Wer es erklären kann, hat es verstanden.</p></div>${badgeHtml(newBadges())}${END_ROW}`;confetti();return}
+  $('#runTitle').textContent=R.title;$('#runCount').textContent='noch '+R.cards.length;$('#runBar').style.width=(1-R.cards.length/Math.max(R.n,R.cards.length))*100+'%';
+  R.say=c[2]+(open?' '+c[3].join('. ')+'.':'');
+  $('#runBody').innerHTML=`<p class="hint">Erkläre die Antwort laut, am besten jemandem aus deiner Familie. Dann deckst du auf.</p><div class="card flash"><p class="qtext" style="margin:0">${c[2]}${SPK('say')}</p>${open?`<ul class="ans">${c[3].map(p=>`<li>${p}</li>`).join('')}</ul>`:''}</div>`+
+    (open?'<div class="row" style="margin-top:0"><button type="button" class="btn" id="cardNo">Nochmal üben</button><button type="button" class="btn primary" id="cardYes">Gewusst</button></div>':'<button type="button" class="btn primary wide" id="cardOpen">Antwort aufdecken</button>');
+  if(S.auto)speak(R.say);
+}
+function cardDone(yes){
+  const c=R.cards.shift();S.cards[c[0]]=yes?1:0;S.xp+=yes?5:1;markDay();save();
+  if(!yes)R.cards.push(c);beep(yes);showCard();
+}
+
+/* ---------- Eltern fragen ab ---------- */
+function parentHome(){
+  stopSpeak();R={title:'Eltern fragen ab',home:true,again:parentHome};$('#fx').hidden=true;$('#run').hidden=false;
+  $('#runTitle').textContent=R.title;$('#runCount').textContent='';$('#runBar').style.width='0%';
+  const pc=t=>Math.round(mastery(t)*100)+' %';
+  const weak=[...ALL.filter(id=>S.r[id]===0).map(label),...CARDS.filter(c=>S.pa[c[0]]<1).map(c=>c[2])].slice(0,10);
+  $('#runBody').innerHTML=`<p class="eyebrow">Für Eltern</p><h2 style="margin-top:0">Lionels Stand</h2>
+  <div class="pstats"><div><b>${pathDone()} / ${STN.length}</b>Stationen am Lernpfad</div><div><b>${S.best?S.best+' %':'offen'}</b>Probetest</div><div><b>${S.days.length}</b>Lerntage</div><div><b>${pc('wirbel')}</b>Wirbeltiere</div><div><b>${pc('skelett')}</b>Skelett</div><div><b>${pc('zahn')}</b>Zahn und Gebiss</div></div>
+  <h2>Das sitzt noch nicht</h2>${weak.length?`<ul class="weak">${weak.map(w=>`<li>${w}</li>`).join('')}</ul>`:'<p class="hint">Bisher ist nichts als falsch gespeichert. Nach den ersten Übungen und Abfragen steht hier, was noch wackelt.</p>'}
+  <h2>Jetzt abfragen</h2>
+  <p class="hint">So geht es: Ein Elternteil hält das Handy und liest die Frage vor, oder die App liest sie vor. Lionel antwortet aus dem Kopf. Danach Lösung aufdecken, Punkte abhaken und bewerten. Bei Bildfragen das Handy kurz herzeigen.</p>
+  <div class="pbtns"><button type="button" class="btn primary" data-pq="all">Alles, 13 Fragen</button><button type="button" class="btn" data-pq="wirbel">Wirbeltiere</button><button type="button" class="btn" data-pq="skelett">Skelett</button><button type="button" class="btn" data-pq="zahn">Zahn und Gebiss</button></div>`;
+  $('#runBody').scrollTop=0;
+}
+function startParent(tp){
+  const all=tp==='all',has=t=>all||tp===t;
+  const cs=CARDS.filter(c=>has(c[1])).map(c=>({id:c[0],q:c[2],pts:c[3]}));
+  const open=[...sh(cs.filter(c=>S.pa[c.id]!==1)),...sh(cs.filter(c=>S.pa[c.id]===1))].slice(0,all?7:5);
+  const vs=[];
+  if(has('wirbel'))weakFirst(ODD.map(o=>o[0])).slice(0,all?1:3).forEach(id=>{const o=ODDI[id];vs.push({id,q:'Welches Tier passt am wenigsten zu den anderen und warum? '+o[1].join(', ')+'.',pts:[o[1][o[2]],o[3]]})});
+  if(has('skelett'))weakFirst(BONES.map(b=>'bone:'+b[0])).slice(0,all?2:4).forEach(id=>{const b=BONE[id.slice(5)];vs.push({id,q:'Bild herzeigen: Wie heißt der orange markierte Knochen?',vis:()=>scanPair(b[0]),pts:[b[1],b[2]]})});
+  if(has('zahn')){
+    weakFirst(TOOTH.map(t=>'tooth:'+t[0])).slice(0,2).forEach(id=>{const t=TOO[id.slice(6)];vs.push({id,q:'Bild herzeigen: Wie heißt der markierte Teil des Zahns?',vis:()=>tooth({hi:t[0],quiz:true}),pts:[t[1],t[2]]})});
+    weakFirst(GK.map(k=>'geb:'+k)).slice(0,all?1:2).forEach(id=>{const G=GEB[id.slice(4)];vs.push({id,q:'Bild herzeigen: Welcher Gebisstyp ist das? Was frisst das Tier? Nenne ein Beispiel.',vis:()=>gebiss(id.slice(4)),pts:[G.n,'Nahrung: '+G.food,'Beispiele: '+G.tiere]})});
+  }
+  R={title:'Eltern fragen ab',pq:sh([...open,...vs]),i:0,res:[],again:()=>startParent(tp)};
+  showP();
+}
+function showP(open){
+  const q=R.pq[R.i];stopSpeak();
+  $('#runCount').textContent=(R.i+1)+' / '+R.pq.length;$('#runBar').style.width=R.i/R.pq.length*100+'%';
+  R.say=q.q;
+  $('#runBody').innerHTML=`<p class="eyebrow">Frage an Lionel</p><p class="qtext">${q.q}${SPK('say')}</p>${q.vis?`<div class="vis tight">${q.vis()}</div>`:''}`+
+    (open?`<div class="card sol"><p class="eyebrow">Lösung</p><ul class="pts">${q.pts.map((p,i)=>`<li><label for="pt${i}"><input type="checkbox" id="pt${i}"><span>${p}</span></label></li>`).join('')}</ul></div>`:'<button type="button" class="btn wide" id="pOpen">Lösung aufdecken</button>')+
+    '<p class="hint" style="margin:14px 0 0">Wie gut wusste es Lionel?</p><div class="rate"><button type="button" class="btn" data-rate="1">Gewusst</button><button type="button" class="btn" data-rate="0.5">Teilweise</button><button type="button" class="btn" data-rate="0">Nicht gewusst</button></div>';
+  if(!open)$('#runBody').scrollTop=0;
+}
+function rateP(v){
+  const q=R.pq[R.i];R.res.push({q,v});S.pa[q.id]=v;if(q.id[0]==='k')S.cards[q.id]=v===1?1:0;S.xp+=v===1?5:1;markDay();save();
+  R.i++;if(R.i<R.pq.length){showP();return}
+  const n=R.res.length,sum=R.res.reduce((a,r)=>a+r.v,0),pct=Math.round(sum/n*100),bad=R.res.filter(r=>r.v<1);
+  S.paBest=Math.max(S.paBest||0,pct);save();
+  $('#runBar').style.width='100%';$('#runCount').textContent='Fertig';
+  $('#runBody').innerHTML=`<div class="end"><p class="eyebrow">Eltern-Abfrage</p><div class="big">${pct} %</div><p class="gname">${R.res.filter(r=>r.v===1).length} von ${n} gewusst</p><p class="hint">Teilweise gewusste Antworten zählen halb.</p></div>`+
+    (bad.length?'<h2>Das noch einmal anschauen</h2>'+bad.map(r=>`<div class="card rev"><p><b>${r.q.q}</b></p><p class="${r.v?'part':'no'}">${r.v?'Teilweise gewusst':'Nicht gewusst'}</p><ul>${r.q.pts.map(p=>`<li>${p}</li>`).join('')}</ul></div>`).join(''):'<p style="text-align:center">Alles gewusst. Lionel ist gut vorbereitet.</p>')+badgeHtml(newBadges())+END_ROW;
+  $('#runBody').scrollTop=0;if(pct>=80)confetti();
+}
+
+/* ---------- Fortschritt sichern und wiederherstellen ---------- */
+const bkSum=b=>{let s=0;b.forEach((x,i)=>{s=(s*31+x+i)%65521});return s};
+function exportCode(){
+  const b=[1,ALL.length&255,CARDS.length,STN.length];
+  const push2=a=>{for(let i=0;i<a.length;i+=4){let x=0;for(let k=0;k<4;k++)x|=((a[i+k]||0)&3)<<(k*2);b.push(x)}};
+  const u16=n=>{n=Math.max(0,Math.min(65535,n|0));b.push(n&255,n>>8)};
+  const tri=v=>v===1?2:v===0?1:0;
+  push2(ALL.map(id=>tri(S.r[id])));
+  push2(CARDS.map(c=>tri(S.cards[c[0]])));
+  push2(CARDS.map(c=>{const v=S.pa[c[0]];return v===1?3:v===.5?2:v===0?1:0}));
+  push2(STN.map(s=>Math.min(3,S.path[s.id]||0)));
+  u16(S.xp);u16(S.row);u16(S.maxRow);b.push(Math.min(255,S.best|0),Math.min(255,S.paBest|0));
+  let bm=0;BADGES.forEach((x,i)=>{if(S.badges[x[0]])bm|=1<<i});u16(bm);
+  const ds=S.days.slice(-30).map(k=>{const [y,m,d]=k.split('-').map(Number);return Math.round((new Date(y,m-1,d)-new Date(2026,0,1))/864e5)}).filter(n=>n>=0&&n<65535);
+  b.push(ds.length);ds.forEach(u16);
+  u16(bkSum(b));
+  return 'LB-'+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+// gibt '' zurück, wenn alles geklappt hat, sonst eine Fehlermeldung
+function importCode(str){
+  str=String(str).replace(/\s+/g,'').replace(/^LB-/i,'');
+  if(!str)return 'Bitte zuerst den Sicherungscode einfügen.';
+  let bin;try{bin=atob(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4))}catch(e){return 'Der Code ist unvollständig oder enthält ein falsches Zeichen. Bitte noch einmal ganz kopieren.'}
+  const b=[...bin].map(c=>c.charCodeAt(0));
+  if(b.length<16||bkSum(b.slice(0,-2))!==(b[b.length-2]|b[b.length-1]<<8))return 'Der Code stimmt nicht. Bitte noch einmal vollständig kopieren.';
+  if(b[0]!==1||b[1]!==(ALL.length&255)||b[2]!==CARDS.length||b[3]!==STN.length)return 'Dieser Code stammt aus einer anderen Version der App und passt hier nicht.';
+  let p=4;const rd2=n=>{const o=[];for(let i=0;i<n;i++)o.push((b[p+(i>>2)]>>((i&3)*2))&3);p+=Math.ceil(n/4);return o};
+  const u16=()=>{const v=b[p]|b[p+1]<<8;p+=2;return v};
+  const N={xp:0,r:{},cards:{},days:[],badges:{},best:0,row:0,maxRow:0,sound:S.sound,auto:S.auto,voice:S.voice,rate:S.rate,path:{},pa:{},paBest:0};
+  rd2(ALL.length).forEach((v,i)=>{if(v)N.r[ALL[i]]=v-1});
+  rd2(CARDS.length).forEach((v,i)=>{if(v)N.cards[CARDS[i][0]]=v-1});
+  rd2(CARDS.length).forEach((v,i)=>{if(v)N.pa[CARDS[i][0]]=[0,0,.5,1][v]});
+  rd2(STN.length).forEach((v,i)=>{if(v&&!STN[i].test)N.path[STN[i].id]=v});
+  N.xp=u16();N.row=u16();N.maxRow=u16();N.best=b[p++];N.paBest=b[p++];
+  const bm=u16();BADGES.forEach((x,i)=>{if(bm>>i&1)N.badges[x[0]]=1});
+  const n=b[p++];for(let i=0;i<n;i++)N.days.push(dkey(new Date(2026,0,1+u16())));
+  S=N;save();return '';
+}
+
+/* ---------- Aktionen ---------- */
+function act(a){
+  if(!a)return;
+  const [k,v]=a.split(':');
+  const ids=(p,list)=>list.map(x=>p+x[0]);
+  if(k==='go'){show('lernen');topic(v)}
+  else if(k==='path'){if(pathDone()>=STN.length)show('pfad');else startStation(curSt())}
+  else if(k==='parent')parentHome();
+  else if(k==='smart')start('Schnell üben',pick(ALL,10),{act:a});
+  else if(k==='weak'){const w=ALL.filter(id=>S.r[id]!==1);if(w.length)start('Schwächen trainieren',pick(w,10),{act:a});else show('training')}
+  else if(k==='quiz')start(v==='all'?'Gemischtes Quiz':{wirbel:'Wirbeltiere',skelett:'Skelett',zahn:'Zahn und Gebiss'}[v],pick((v==='all'?ALL:POOL[v]).filter(id=>id.indexOf('list:')),10),{act:a});
+  else if(k==='cards')startCards();
+  else if(k==='bones')start('Welcher Knochen leuchtet?',pick(ids('bone:',BONES),10),{act:a});
+  else if(k==='bonespro')start('Beschriften wie am Test',pick(ids('bone:',BONES),10),{act:a,pro:true});
+  else if(k==='bonestap')start('Finde den Knochen',pick(ids('bone:',BONES),8).map(id=>'tap:'+id.slice(5)),{act:a});
+  else if(k==='typebones')start('Knochen schreiben',pick(ids('bone:',BONES),8).map(id=>'type:'+id),{act:a});
+  else if(k==='typetooth')start('Zahnteile schreiben',pick(ids('tooth:',TOOTH),8).map(id=>'type:'+id),{act:a});
+  else if(k==='lists')start('Aus dem Kopf aufzählen',Object.keys(LISTS).map(x=>'list:'+x),{act:a});
+  else if(k==='tooth')start('Zahn beschriften',sh(ids('tooth:',TOOTH)),{act:a});
+  else if(k==='geb')start('Gebiss-Detektiv',sh([...GK.map(x=>'geb:'+x),...GK.map(x=>'food:'+x)]),{act:a});
+  else if(k==='odd')start('Wer passt nicht dazu?',sh(ODD.map(o=>o[0])),{act:a});
+  else if(k==='test'){const m=t=>sh(MC.filter(x=>x[1]===t).map(x=>x[0]));
+    start('Probetest',[...m('wirbel').slice(0,3),...sh(ODD.map(o=>o[0])).slice(0,2),...m('skelett').slice(0,2),...sh(ids('bone:',BONES)).slice(0,4),...m('zahn').slice(0,2),...sh(ids('tooth:',TOOTH)).slice(0,3),...sh(GK.map(x=>'geb:'+x)).slice(0,2)],{act:a,test:true,pro:true})}
+}
+function closeRun(){stopSpeak();$('#fx').hidden=true;$('#run').hidden=true;R=null;refresh()}
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='voiceSel'){S.voice=t.value;save();speak('So klingt diese Stimme. Viel Erfolg beim Lernen, Lionel!')}
+  if(t.id==='rateSel'){S.rate=+t.value;save();speak('So schnell lese ich dir jetzt vor.')}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();if(!R||R.lock||!R.qs)return;
+  const q=R.qs[R.i];
+  if(e.target.id==='listForm'){listEnter();return}
+  if(e.target.id==='typeForm'){const val=$('#typeIn').value,v=typed(val,q.accept);if(v<0)return;R.typo=v===1;answer(v>0,null,val)}
+});
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const sp=t.closest('.spk');if(sp){if(sp.dataset.say)speak(R&&R[sp.dataset.say]);else{const c=sp.closest('[data-read]');c&&speak(strip(c.innerHTML))}return}
+  const nav=t.closest('#nav button');if(nav){show(nav.dataset.v);return}
+  const seg=t.closest('#seg button');if(seg){topic(seg.dataset.topic);return}
+  const ls=t.closest('#lsEx [data-ls]');if(ls){drawLs(ls.dataset.ls);return}
+  const lt=t.closest('#lsEx .bd');if(lt){drawLs(lt.dataset.t);return}
+  const chip=t.closest('#exSkel .chip');if(chip){drawExSkel(chip.dataset.bone);return}
+  const bd=t.closest('#exTooth .bd');if(bd){drawExTooth(bd.dataset.t);return}
+  const nd=t.closest('.node');if(nd){const i=+nd.dataset.st;if(stOpen(i))startStation(i);else $('#pathHint').textContent='Station '+(i+1)+' öffnet sich, sobald du die Station davor geschafft hast.';return}
+  if(t.closest('#runClose')||t.closest('#doneBtn')){closeRun();return}
+  if(t.closest('#toPath')){closeRun();show('pfad');return}
+  const ns=t.closest('#nextSt');if(ns){const i=+ns.dataset.st;$('#run').hidden=true;refresh();startStation(i);return}
+  if(t.closest('#againBtn')){const f=R.again;$('#run').hidden=true;f();return}
+  if(t.closest('#lessonNext')||t.closest('#nextBtn')){next();return}
+  if(t.closest('#cardOpen')){showCard(true);return}
+  if(t.closest('#cardYes')){cardDone(true);return}
+  if(t.closest('#cardNo')){cardDone(false);return}
+  if(t.closest('#pOpen')){showP(true);return}
+  const rt=t.closest('[data-rate]');if(rt){rateP(+rt.dataset.rate);return}
+  const pq=t.closest('[data-pq]');if(pq){startParent(pq.dataset.pq);return}
+  if(t.closest('#zoomOut')){R.zoom=null;drawTap();return}
+  if(t.closest('#listGive')){drawList('',true);answer(false,null,'nicht alle');return}
+  if(t.closest('#bkQuick')){const code=exportCode(),no=()=>toast('Kopieren ging hier nicht. Den Code findest du auf der Startseite ganz unten bei „Fortschritt sichern“.');
+    try{navigator.clipboard.writeText(code).then(()=>toast('Code kopiert. Jetzt in eine Nachricht an dich selbst einfügen.'),no)}catch(e){no()}return}
+  if(t.closest('#bkGo')){$('#bkHead').scrollIntoView({behavior:'smooth'});return}
+  if(t.closest('#bkMake')){$('#bkOut').value=exportCode();$('#bkBox').hidden=false;$('#bkMsg').textContent='Tippe auf „Code kopieren“ und füge den Code in eine Nachricht an dich selbst ein.';return}
+  if(t.closest('#bkCopy')){const o=$('#bkOut'),m=$('#bkMsg'),man=()=>{o.focus();o.select();m.textContent='Der Code ist markiert. Halte ihn gedrückt und wähle „Kopieren“.'};
+    try{navigator.clipboard.writeText(o.value).then(()=>{m.textContent='Kopiert. Jetzt in eine Nachricht einfügen und abschicken.'},man)}catch(e){man()}return}
+  const bl=t.closest('#bkLoad');
+  if(bl){const m=$('#bkLoadMsg');
+    if(S.xp>0&&!bl.dataset.sure){bl.dataset.sure=1;bl.textContent='Jetzigen Stand ersetzen? Nochmal tippen';return}
+    delete bl.dataset.sure;bl.textContent='Fortschritt wiederherstellen';
+    const err=importCode($('#bkIn').value);m.style.color=err?'var(--bad)':'var(--good)';m.textContent=err||'Geschafft! Dein Fortschritt ist wieder da.';
+    if(!err){$('#bkIn').value='';refresh();confetti()}return}
+  if(t.closest('#soundTest')){
+    const st=$('#soundStat');let a='Signalton: wird abgespielt …',b='Vorlesen: wird gestartet …';const up=()=>{st.textContent=a+' '+b};up();
+    beep(true,ok=>{a=ok?'Signalton: wurde abgespielt.':'Signalton: wurde vom Gerät blockiert.';up()});
+    speak('Der Ton funktioniert. Viel Erfolg beim Lernen, Lionel!',r=>{b=r?'Vorlesen: funktioniert mit der '+r+'.':'Vorlesen: auf diesem Gerät nicht verfügbar.';up()});
+    setTimeout(()=>{if(b.indexOf('wird gestartet')>0){b='Vorlesen: keine Rückmeldung vom Gerät.';up()}},12000);
+    return}
+  if(t.closest('#soundBtn')){S.sound=!S.sound;save();refresh();return}
+  if(t.closest('#autoBtn')){S.auto=!S.auto;save();refresh();if(S.auto)speak('Ich lese dir ab jetzt alles vor.');else stopSpeak();return}
+  const rb=t.closest('#resetBtn');
+  if(rb){if(rb.dataset.sure){S={xp:0,r:{},cards:{},days:[],badges:{},best:0,row:0,maxRow:0,sound:S.sound,auto:S.auto,voice:S.voice,rate:S.rate,path:{},pa:{},paBest:0};save();delete rb.dataset.sure;rb.textContent='Fortschritt zurücksetzen';refresh()}else{rb.dataset.sure=1;rb.textContent='Wirklich alles löschen? Nochmal tippen'}return}
+  if(R&&!R.lock&&R.qs){
+    const q=R.qs[R.i],op=t.closest('#runBody .opt');
+    if(op&&q.o){answer(+op.dataset.i===q.a,op,q.o[+op.dataset.i]);return}
+    const h=t.closest('#tapwrap [data-b]');if(q.tap&&h){tapOn(h.dataset.b,e);return}
+  }
+  const a=t.closest('[data-act]');if(a)act(a.dataset.act);
+});
+refresh();
+
+/* Zweiter Speicherort: falls der Browser den normalen Speicher beim Schließen leert */
+(async()=>{try{
+  if(!('caches' in window))return;const c=await caches.open(CN),r=await c.match(CU);if(!r)return;
+  const o=JSON.parse(await r.text());
+  if(o&&(o.t||0)>(S.t||0)&&!R){Object.assign(S,o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}refresh();toast('Dein Fortschritt wurde wiederhergestellt.')}
+}catch(e){}})();
+
+/* Sichtbaren Bereich messen: eingebettet kann der Rahmen höher sein als der Bildschirm. Dann rutscht die App in den sichtbaren Teil. */
+(function(){
+  if(!('IntersectionObserver' in window))return;
+  const vp=$('#vp'),root=document.documentElement,th=Array.from({length:101},(x,i)=>i/100);let io;
+  const apply=es=>{const e=es[es.length-1],r=e.intersectionRect,full=e.boundingClientRect.height;
+    if(e.isIntersecting&&r.height>=320&&r.height<full-1){root.style.setProperty('--vt',Math.round(r.top)+'px');root.style.setProperty('--vh',Math.round(r.height)+'px')}
+    else{root.style.removeProperty('--vt');root.style.removeProperty('--vh')}};
+  const watch=()=>{io&&io.disconnect();io=new IntersectionObserver(apply,{threshold:th});io.observe(vp)};
+  watch();addEventListener('resize',watch);addEventListener('orientationchange',watch);
+})();
+
+/* Als Handy-App: offline nutzbar machen und den Speicher dauerhaft schützen lassen */
+if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+(async()=>{try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
+</script>
+</body>
+</html>
