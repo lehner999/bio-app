@@ -1,5 +1,5 @@
 /* Offline-Unterstützung. Der Lernstand liegt in einem eigenen Speicher ("lionel-bio") und wird hier nie gelöscht. */
-const APP = 'bio-app-v1';
+const APP = 'bio-app-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
